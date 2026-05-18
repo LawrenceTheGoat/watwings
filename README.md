@@ -101,6 +101,6 @@ The key is exposed in client JS — that's the standard pattern for the Google M
 
 ## Credits
 
-Built by **Lawrence Wang** — [GitHub](https://github.com/LawrenceTheGoat) *(paste your LinkedIn URL here)*
+Built by **Lawrence Wang** — [GitHub](https://github.com/LawrenceTheGoat) https://www.linkedin.com/in/lawrence-wang-uw/
 
 Heritage names and the rough "City Tour" route follow real Waterloo landmarks. Photoreal terrain © Google. UW is its own thing and bears no responsibility for any virtual buildings I've flown a virtual plane through.
