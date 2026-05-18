@@ -1,0 +1,2900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>WATWINGS — University of Waterloo, from above</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: #060c18;
+      font-family: 'Helvetica Neue', 'Arial', sans-serif;
+      color: #e8eef8;
+    }
+    canvas { display: block; }
+
+    /* ==================== API key modal ==================== */
+    #api-modal {
+      position: fixed; inset: 0;
+      background: radial-gradient(ellipse at top, #3a6090 0%, #08101f 85%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      transition: opacity 0.6s ease;
+    }
+    #api-modal.hidden { opacity: 0; pointer-events: none; }
+
+    #api-modal .modal-content {
+      max-width: 580px;
+      padding: 0 24px;
+      text-align: center;
+    }
+    #api-modal h1 {
+      font-size: 64px;
+      font-weight: 200;
+      letter-spacing: 22px;
+      color: #ffd66a;
+      text-shadow: 0 0 40px rgba(255,214,106,0.4);
+      margin-bottom: 6px;
+    }
+    #api-modal .subtitle {
+      font-size: 12px;
+      letter-spacing: 6px;
+      color: rgba(220,240,255,0.6);
+      text-transform: uppercase;
+      margin-bottom: 36px;
+    }
+    #api-modal .blurb {
+      font-size: 14px;
+      line-height: 1.7;
+      color: rgba(220,240,255,0.75);
+      margin-bottom: 28px;
+      font-weight: 300;
+    }
+    #api-modal input {
+      width: 100%;
+      padding: 14px 18px;
+      background: rgba(8,20,36,0.6);
+      border: 1px solid rgba(255,214,106,0.35);
+      border-radius: 4px;
+      font-size: 14px;
+      letter-spacing: 1px;
+      color: #e8eef8;
+      font-family: 'Menlo', 'Monaco', monospace;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    #api-modal input:focus {
+      border-color: #ffd66a;
+      box-shadow: 0 0 16px rgba(255,214,106,0.25);
+    }
+    #api-modal button {
+      margin-top: 18px;
+      padding: 12px 36px;
+      background: transparent;
+      border: 1px solid #ffd66a;
+      color: #ffd66a;
+      font-size: 12px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+    #api-modal button:hover {
+      background: #ffd66a;
+      color: #0a1a2a;
+      box-shadow: 0 0 24px rgba(255,214,106,0.4);
+    }
+    #api-modal .setup {
+      margin-top: 32px;
+      text-align: left;
+      font-size: 12px;
+      color: rgba(220,240,255,0.55);
+    }
+    #api-modal .setup summary {
+      cursor: pointer;
+      color: rgba(255,214,106,0.8);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-size: 11px;
+      padding: 8px 0;
+    }
+    #api-modal .setup ol {
+      padding-left: 22px;
+      margin-top: 10px;
+      line-height: 1.85;
+    }
+    #api-modal .setup a {
+      color: #ffd66a;
+      text-decoration: none;
+    }
+    #api-modal .setup a:hover { text-decoration: underline; }
+
+    /* ==================== HUD ==================== */
+    #hud {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      padding: 18px 24px;
+      pointer-events: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      z-index: 10;
+    }
+    #title {
+      font-size: 14px;
+      font-weight: 300;
+      letter-spacing: 6px;
+      color: rgba(232,238,248,0.85);
+      text-transform: uppercase;
+      text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
+    }
+    #title .accent { color: #ffd66a; font-weight: 500; }
+    #altitude-readout {
+      font-size: 12px;
+      letter-spacing: 2px;
+      color: rgba(232,238,248,0.95);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
+    }
+    #altitude-readout .value {
+      font-size: 22px;
+      color: #ffd66a;
+      font-weight: 500;
+      display: block;
+      letter-spacing: 1px;
+    }
+    #altitude-readout .speed {
+      font-size: 10px;
+      color: rgba(232,238,248,0.55);
+      letter-spacing: 2px;
+      margin-top: 4px;
+      display: block;
+    }
+    #altitude-readout .speed span { color: #ffd66a; font-weight: 500; }
+
+    #controls-hint {
+      position: fixed;
+      bottom: 18px; left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: rgba(232,238,248,0.55);
+      text-transform: uppercase;
+      pointer-events: none;
+      text-align: center;
+      text-shadow: 1px 1px 0 rgba(0,0,0,0.4);
+    }
+    #controls-hint kbd {
+      display: inline-block;
+      padding: 2px 7px;
+      border: 1px solid rgba(232,238,248,0.45);
+      border-radius: 3px;
+      font-family: inherit;
+      font-size: 10px;
+      margin: 0 2px;
+      color: rgba(232,238,248,0.8);
+      background: rgba(0,0,0,0.25);
+    }
+
+    /* ==================== Heading bar (top center) ==================== */
+    #heading-bar {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 440px;
+      height: 52px;
+      background: rgba(8,20,36,0.55);
+      border: 1px solid rgba(232,238,248,0.25);
+      border-radius: 4px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 9;
+    }
+    #heading-tape {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      will-change: transform;
+    }
+    .tick {
+      position: absolute;
+      top: 4px;
+      width: 1px;
+      background: rgba(232,238,248,0.4);
+      transform: translateX(-50%);
+    }
+    .tick.minor       { height: 5px; }
+    .tick.mid         { height: 10px; background: rgba(232,238,248,0.55); }
+    .tick.intercardinal { height: 14px; background: rgba(232,238,248,0.85); }
+    .tick.cardinal    { height: 16px; background: #ffd66a; width: 2px; }
+
+    .tick-label {
+      position: absolute;
+      top: 22px;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: rgba(232,238,248,0.7);
+      letter-spacing: 1px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .tick-label.cardinal-label {
+      color: #ffd66a;
+      font-weight: 600;
+      font-size: 13px;
+      top: 22px;
+    }
+    .tick-label.intercardinal-label {
+      color: rgba(232,238,248,0.95);
+      font-weight: 500;
+      font-size: 12px;
+    }
+
+    #heading-center-marker {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0; height: 0;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-top: 11px solid #ffffff;
+      z-index: 3;
+      filter: drop-shadow(0 0 3px rgba(255,255,255,0.6));
+    }
+
+    #heading-degree {
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #fff;
+      font-size: 11px;
+      letter-spacing: 2px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+      z-index: 3;
+      text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
+    }
+
+    #next-hoop-marker {
+      position: absolute;
+      top: 0;
+      width: 0; height: 0;
+      border-left: 9px solid transparent;
+      border-right: 9px solid transparent;
+      border-top: 20px solid #ffd66a;
+      transform: translateX(-50%);
+      transition: opacity 0.2s;
+      z-index: 4;
+      filter: drop-shadow(0 0 6px rgba(255,214,106,0.9));
+    }
+    #next-hoop-marker.hidden { opacity: 0; }
+
+    /* Big screen-edge arrows that flash when next hoop is outside the bar range */
+    .turn-arrow {
+      position: fixed;
+      top: 50%;
+      width: 0; height: 0;
+      z-index: 11;
+      filter: drop-shadow(0 0 12px rgba(255,214,106,0.7));
+      transition: opacity 0.3s;
+      animation: turn-pulse 0.7s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .turn-arrow.hidden { opacity: 0; animation: none; }
+    #turn-left-arrow {
+      left: 40px;
+      transform: translateY(-50%);
+      border-top: 36px solid transparent;
+      border-bottom: 36px solid transparent;
+      border-right: 52px solid #ffd66a;
+    }
+    #turn-right-arrow {
+      right: 40px;
+      transform: translateY(-50%);
+      border-top: 36px solid transparent;
+      border-bottom: 36px solid transparent;
+      border-left: 52px solid #ffd66a;
+    }
+    @keyframes turn-pulse {
+      0%, 100% { opacity: 1; }
+      50%      { opacity: 0.45; }
+    }
+
+    #click-hint {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 14px 26px;
+      background: rgba(8,20,36,0.78);
+      border: 1px solid rgba(255,214,106,0.55);
+      border-radius: 4px;
+      font-size: 12px;
+      letter-spacing: 4px;
+      color: #ffe9b8;
+      text-transform: uppercase;
+      pointer-events: none;
+      transition: opacity 0.35s;
+      box-shadow: 0 0 24px rgba(255,214,106,0.15);
+    }
+    #click-hint.hidden { opacity: 0; }
+
+    #tile-status {
+      position: fixed;
+      top: 80px; right: 24px;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: rgba(255,214,106,0.85);
+      text-transform: uppercase;
+      pointer-events: none;
+      transition: opacity 0.5s;
+      text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
+    }
+    #tile-status .dot {
+      display: inline-block;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #ffd66a;
+      margin-right: 6px;
+      animation: pulse 1.2s ease-in-out infinite;
+      vertical-align: middle;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 1; }
+    }
+    #tile-status.hidden { opacity: 0; }
+
+    /* ==================== Teleport search bar ==================== */
+    #teleport-bar {
+      position: fixed;
+      top: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      pointer-events: auto;
+    }
+    #teleport-input {
+      width: 300px;
+      padding: 9px 14px;
+      background: rgba(8,20,36,0.45);
+      border: 1px solid rgba(232,238,248,0.3);
+      border-radius: 4px;
+      color: #e8eef8;
+      font-family: 'Helvetica Neue', 'Arial', sans-serif;
+      font-size: 12px;
+      letter-spacing: 1px;
+      outline: none;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+    #teleport-input:focus {
+      border-color: #ffd66a;
+      background: rgba(8,20,36,0.85);
+      box-shadow: 0 0 20px rgba(255,214,106,0.25);
+      width: 420px;
+    }
+    #teleport-input::placeholder {
+      color: rgba(232,238,248,0.5);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      font-size: 10px;
+    }
+    #teleport-status {
+      margin-top: 6px;
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(255,214,106,0.9);
+      height: 14px;
+      text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
+      transition: opacity 0.3s;
+    }
+    #teleport-status.error { color: #ff9090; }
+
+    #teleport-suggestions {
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      margin-top: 6px;
+      width: 420px;
+      max-width: 90vw;
+      background: rgba(8,20,36,0.92);
+      border: 1px solid rgba(255,214,106,0.4);
+      border-radius: 4px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      max-height: 320px;
+      overflow-y: auto;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+    #teleport-suggestions.hidden { display: none; }
+    .suggestion {
+      padding: 11px 16px;
+      font-size: 13px;
+      color: #e8eef8;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(232,238,248,0.08);
+      transition: background 0.1s;
+      text-align: left;
+    }
+    .suggestion:last-child { border-bottom: none; }
+    .suggestion:hover, .suggestion.active {
+      background: rgba(255,214,106,0.15);
+      color: #ffe9b8;
+    }
+    .suggestion .sub {
+      display: block;
+      font-size: 10px;
+      color: rgba(232,238,248,0.55);
+      margin-top: 3px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    /* Place preview card */
+    #place-preview {
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      margin-top: 6px;
+      width: 480px;
+      max-width: 92vw;
+      background: rgba(8,20,36,0.95);
+      border: 1px solid rgba(255,214,106,0.5);
+      border-radius: 4px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 20px 22px 18px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+      text-align: left;
+    }
+    #place-preview.hidden { display: none; }
+    #place-close {
+      position: absolute;
+      top: 6px; right: 10px;
+      background: none;
+      border: none;
+      color: rgba(232,238,248,0.55);
+      font-size: 22px;
+      cursor: pointer;
+      padding: 4px 8px;
+      line-height: 1;
+      font-family: inherit;
+    }
+    #place-close:hover { color: #ffd66a; }
+    #place-name {
+      font-size: 17px;
+      color: #ffd66a;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      padding-right: 24px;
+      margin-bottom: 4px;
+    }
+    #place-address {
+      font-size: 10px;
+      color: rgba(232,238,248,0.55);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    #place-description {
+      font-size: 13px;
+      line-height: 1.55;
+      color: rgba(232,238,248,0.85);
+      margin-bottom: 16px;
+      max-height: 160px;
+      overflow-y: auto;
+    }
+    #place-description.loading { opacity: 0.55; font-style: italic; }
+    #place-description .source {
+      display: block;
+      margin-top: 10px;
+      font-size: 9px;
+      color: rgba(232,238,248,0.4);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    #place-teleport {
+      width: 100%;
+      padding: 11px;
+      background: transparent;
+      border: 1px solid #ffd66a;
+      color: #ffd66a;
+      font-size: 11px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+    #place-teleport:hover {
+      background: #ffd66a;
+      color: #0a1a2a;
+      box-shadow: 0 0 20px rgba(255,214,106,0.3);
+    }
+
+    #reset-key {
+      position: fixed;
+      top: 18px; right: 24px;
+      transform: translateY(70px);
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: rgba(232,238,248,0.5);
+      cursor: pointer;
+      text-transform: uppercase;
+      background: none;
+      border: none;
+      font-family: inherit;
+      padding: 6px 0;
+      z-index: 10;
+      text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
+    }
+    #reset-key:hover { color: rgba(255,214,106,0.9); }
+    #reset-key.hidden { display: none; }
+
+    #credit {
+      position: fixed;
+      bottom: 8px; right: 14px;
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      color: rgba(232,238,248,0.35);
+      pointer-events: none;
+      text-shadow: 1px 1px 0 rgba(0,0,0,0.4);
+      z-index: 8;
+    }
+
+
+    /* ==================== Point-of-interest card ==================== */
+    #poi-card {
+      position: fixed;
+      left: 24px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 290px;
+      max-width: 32vw;
+      background: rgba(8,20,36,0.9);
+      border: 1px solid rgba(95,232,200,0.45);
+      border-radius: 4px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 16px 18px 18px;
+      z-index: 9;
+      pointer-events: none;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.45);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    #poi-card.hidden {
+      opacity: 0;
+      transform: translateY(-50%) translateX(-24px);
+    }
+    #poi-card-label {
+      font-size: 9px;
+      letter-spacing: 3px;
+      color: #5fe8c8;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+    #poi-card-name {
+      font-size: 16px;
+      font-weight: 500;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+      margin-bottom: 9px;
+    }
+    #poi-card-desc {
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: rgba(232,238,248,0.82);
+      font-weight: 300;
+    }
+
+    /* ==================== Hoop race UI ==================== */
+    #race-start-btn {
+      position: fixed;
+      bottom: 84px;
+      left: 24px;
+      z-index: 12;
+      padding: 12px 22px;
+      background: rgba(8,20,36,0.7);
+      border: 1px solid rgba(255,214,106,0.55);
+      border-radius: 4px;
+      color: #ffd66a;
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    #race-start-btn:hover {
+      background: rgba(255,214,106,0.18);
+      box-shadow: 0 0 20px rgba(255,214,106,0.25);
+    }
+    #race-start-btn.hidden { display: none; }
+
+    #race-panel {
+      position: fixed;
+      bottom: 80px;
+      left: 24px;
+      z-index: 11;
+      background: rgba(8,20,36,0.88);
+      border: 1px solid rgba(255,214,106,0.5);
+      border-radius: 4px;
+      padding: 14px 18px 16px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      min-width: 240px;
+      pointer-events: auto;
+    }
+    #race-panel.hidden { display: none; }
+    #race-target-label {
+      font-size: 9px;
+      letter-spacing: 3px;
+      color: #ffd66a;
+    }
+    #race-target {
+      font-size: 13px;
+      font-weight: 500;
+      color: #fff;
+      margin-top: 2px;
+      letter-spacing: 0.5px;
+    }
+    #race-progress {
+      margin-top: 10px;
+      font-size: 11px;
+      color: rgba(232,238,248,0.65);
+      letter-spacing: 2px;
+    }
+    #race-timer {
+      font-size: 28px;
+      font-weight: 200;
+      color: #ffd66a;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
+      line-height: 1.1;
+      margin-top: 2px;
+    }
+    #race-distance {
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(232,238,248,0.55);
+      margin-top: 4px;
+    }
+    #race-cancel {
+      margin-top: 12px;
+      padding: 5px 12px;
+      background: transparent;
+      border: 1px solid rgba(232,238,248,0.3);
+      border-radius: 3px;
+      color: rgba(232,238,248,0.6);
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    #race-cancel:hover {
+      color: #ff9090;
+      border-color: rgba(255,144,144,0.5);
+    }
+
+    #race-finish {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at center, rgba(7,32,58,0.92) 0%, rgba(3,8,18,0.96) 90%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    #race-finish.hidden { display: none; }
+    #race-course-name {
+      font-size: 11px;
+      letter-spacing: 4px;
+      color: #6fc4ff;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    #race-leaderboard {
+      list-style: none;
+      margin: 26px auto 24px;
+      padding: 0;
+      width: 340px;
+      max-width: 86vw;
+      border: 1px solid rgba(232,238,248,0.18);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    #race-leaderboard li {
+      display: flex;
+      align-items: center;
+      padding: 9px 16px;
+      font-size: 13px;
+      color: rgba(232,238,248,0.85);
+      background: rgba(8,20,36,0.4);
+      border-bottom: 1px solid rgba(232,238,248,0.08);
+      font-variant-numeric: tabular-nums;
+    }
+    #race-leaderboard li:last-child { border-bottom: none; }
+    #race-leaderboard li.new-entry {
+      background: rgba(255,214,106,0.18);
+      color: #ffd66a;
+      font-weight: 600;
+    }
+    #race-leaderboard .rank {
+      width: 30px;
+      text-align: left;
+      color: rgba(232,238,248,0.5);
+    }
+    #race-leaderboard .name {
+      flex: 1;
+      text-align: left;
+      letter-spacing: 1.5px;
+    }
+    #race-leaderboard .time {
+      letter-spacing: 1px;
+    }
+    #race-leaderboard li.new-entry .rank,
+    #race-leaderboard li.new-entry .name,
+    #race-leaderboard li.new-entry .time {
+      color: #ffd66a;
+    }
+    #race-name-input-wrap { margin-bottom: 22px; }
+    #race-name-input-wrap.hidden { display: none; }
+    #race-name-prompt {
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: #ffd66a;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    #race-name-input {
+      width: 200px;
+      padding: 8px 14px;
+      background: rgba(8,20,36,0.6);
+      border: 1px solid rgba(255,214,106,0.5);
+      border-radius: 3px;
+      color: #fff;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 13px;
+      letter-spacing: 2px;
+      text-align: center;
+      text-transform: uppercase;
+      outline: none;
+      vertical-align: middle;
+    }
+    #race-name-input:focus {
+      border-color: #ffd66a;
+      box-shadow: 0 0 12px rgba(255,214,106,0.3);
+    }
+    #race-name-save {
+      margin-left: 8px;
+      padding: 8px 18px !important;
+      font-size: 10px !important;
+      letter-spacing: 2px !important;
+      vertical-align: middle;
+    }
+    .finish-actions { margin-top: 4px; }
+    #race-finish h2 {
+      font-size: 22px;
+      font-weight: 200;
+      letter-spacing: 10px;
+      color: #ffd66a;
+      margin-bottom: 6px;
+    }
+    #race-final-time {
+      font-size: 50px;
+      font-weight: 200;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 3px;
+    }
+    #race-finish button {
+      padding: 12px 32px;
+      margin: 0 8px;
+      background: transparent;
+      border: 1px solid #ffd66a;
+      color: #ffd66a;
+      font-size: 11px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+    #race-finish button:hover {
+      background: #ffd66a;
+      color: #0a1a2a;
+    }
+    #race-close-finish {
+      border-color: rgba(232,238,248,0.35) !important;
+      color: rgba(232,238,248,0.6) !important;
+    }
+    #race-close-finish:hover {
+      background: rgba(232,238,248,0.15) !important;
+      color: #fff !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Production API key (gitignored is fine, or commit with proper restrictions) -->
+  <script src="config.js"></script>
+
+  <!-- API key entry — only shown if no embedded key is configured -->
+  <div id="api-modal" class="hidden">
+    <div class="modal-content">
+      <h1>WATWINGS</h1>
+      <div class="subtitle">The University of Waterloo, from above.</div>
+
+      <div class="blurb">
+        To load the campus we'll stream Google's Photorealistic 3D Tiles of
+        Waterloo, ON. You'll need a free Google Maps Platform API key with
+        the "Map Tiles API" enabled.
+      </div>
+
+      <input id="api-input" type="text" placeholder="paste Google Maps API key" autocomplete="off" spellcheck="false" />
+      <br />
+      <button id="api-submit">TAKE OFF</button>
+
+      <details class="setup">
+        <summary>How to get a key (5 min)</summary>
+        <ol>
+          <li>Open <a href="https://console.cloud.google.com/" target="_blank">console.cloud.google.com</a> and sign in</li>
+          <li>Create a project (or pick an existing one)</li>
+          <li>In the API library, search for <b>Map Tiles API</b> and enable it</li>
+          <li>Go to <b>Credentials → Create Credentials → API key</b></li>
+          <li>(Optional) Restrict the key to "Map Tiles API" and your domain</li>
+          <li>Paste the key above — free tier covers 10,000 requests/month</li>
+        </ol>
+        <p style="margin-top:12px;opacity:0.7;">Your key is stored only in this browser (localStorage).</p>
+      </details>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div id="title">WAT<span class="accent">WINGS</span></div>
+    <div id="altitude-readout">
+      ALTITUDE
+      <span class="value" id="altitude-value">0 m</span>
+      <span class="speed">SPEED <span id="speed-value">0</span> m/s</span>
+    </div>
+  </div>
+
+  <button id="reset-key" class="hidden">↻ change API key</button>
+
+  <div id="tile-status"><span class="dot"></span><span id="tile-status-text">awaiting tiles…</span></div>
+
+  <div id="teleport-bar">
+    <input id="teleport-input" type="text" placeholder="teleport within 5km of campus" spellcheck="false" autocomplete="off" />
+    <div id="teleport-suggestions" class="hidden"></div>
+    <div id="place-preview" class="hidden">
+      <button id="place-close" aria-label="close">×</button>
+      <div id="place-name"></div>
+      <div id="place-address"></div>
+      <div id="place-description"></div>
+      <button id="place-teleport">FLY HERE</button>
+    </div>
+    <div id="teleport-status"></div>
+  </div>
+
+  <div id="heading-bar">
+    <div id="heading-tape"></div>
+    <div id="heading-center-marker"></div>
+    <div id="next-hoop-marker" class="hidden"></div>
+    <div id="heading-degree">000°</div>
+  </div>
+
+  <!-- Landmark info card — appears when flying near any race landmark or POI -->
+  <div id="poi-card" class="hidden">
+    <div id="poi-card-label">Point of Interest</div>
+    <div id="poi-card-name"></div>
+    <div id="poi-card-desc"></div>
+  </div>
+
+  <!-- Off-screen turn indicators (visible during race when hoop is outside heading bar range) -->
+  <div id="turn-left-arrow" class="turn-arrow hidden"></div>
+  <div id="turn-right-arrow" class="turn-arrow hidden"></div>
+
+  <!-- Hoop race UI -->
+  <div id="race-panel" class="hidden">
+    <div id="race-target-label">▸ NEXT HOOP</div>
+    <div id="race-target"></div>
+    <div id="race-progress">0 / 8</div>
+    <div id="race-timer">0:00.0</div>
+    <div id="race-distance"><span id="race-dist-value">--</span> m to hoop</div>
+    <button id="race-cancel">cancel</button>
+  </div>
+  <div id="race-finish" class="hidden">
+    <h2>RACE COMPLETE</h2>
+    <div id="race-course-name">CITY TOUR</div>
+    <div id="race-final-time">0:00.0</div>
+    <ol id="race-leaderboard"></ol>
+    <div id="race-name-input-wrap" class="hidden">
+      <div id="race-name-prompt">★ TOP 5! ENTER YOUR NAME ★</div>
+      <input id="race-name-input" maxlength="16" placeholder="YOUR NAME"
+             autocomplete="off" spellcheck="false" />
+      <button id="race-name-save">SAVE</button>
+    </div>
+    <div class="finish-actions">
+      <button id="race-restart">FLY AGAIN</button>
+      <button id="race-close-finish">CLOSE</button>
+    </div>
+  </div>
+
+  <div id="credit">Built by Lawrence Wang</div>
+
+  <div id="controls-hint">
+    <kbd>W</kbd> faster
+    &nbsp;·&nbsp;
+    <kbd>S</kbd> slower
+    &nbsp;·&nbsp;
+    <kbd>A</kbd>/<kbd>D</kbd> steer
+    &nbsp;·&nbsp;
+    <kbd>SPACE</kbd> climb
+    &nbsp;·&nbsp;
+    <kbd>L-SHIFT</kbd> dive
+    &nbsp;·&nbsp;
+    <kbd>C</kbd> cockpit view
+    &nbsp;·&nbsp;
+    <kbd>WHEEL</kbd> zoom
+  </div>
+
+  <!-- ESM imports -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+      "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+      "3d-tiles-renderer": "https://esm.sh/3d-tiles-renderer@0.4.24?deps=three@0.170.0&external=three",
+      "3d-tiles-renderer/plugins": "https://esm.sh/3d-tiles-renderer@0.4.24/plugins?deps=three@0.170.0&external=three"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { TilesRenderer } from '3d-tiles-renderer';
+    import { GoogleCloudAuthPlugin, ReorientationPlugin } from '3d-tiles-renderer/plugins';
+
+    // =============================================================
+    // CONFIG
+    // =============================================================
+    const CAMPUS_LAT =  43.4723;
+    const CAMPUS_LON = -80.5449;
+    const CAMPUS_GROUND_HEIGHT = 334; // m above WGS84 ellipsoid
+    const GOOGLE_TILES_URL = 'https://tile.googleapis.com/v1/3dtiles/root.json';
+
+    // =============================================================
+    // API-KEY GATE
+    // =============================================================
+    const apiModal   = document.getElementById('api-modal');
+    const apiInput   = document.getElementById('api-input');
+    const apiSubmit  = document.getElementById('api-submit');
+    const resetKeyBtn = document.getElementById('reset-key');
+    const STORAGE_KEY = 'watlantis_google_key';   // same key reused — no need to re-paste
+
+    // Priority: 1) embedded production key (config.js)  2) saved localStorage key  3) modal
+    const embeddedKey = (typeof window.WATWINGS_API_KEY === 'string')
+      ? window.WATWINGS_API_KEY.trim()
+      : '';
+    const savedKey = embeddedKey || localStorage.getItem(STORAGE_KEY);
+    if (savedKey) {
+      apiInput.value = savedKey;
+      queueMicrotask(() => start(savedKey));
+    } else {
+      // No key found anywhere — fall back to the manual paste modal
+      apiModal.classList.remove('hidden');
+    }
+
+    apiSubmit.addEventListener('click', () => {
+      const k = apiInput.value.trim();
+      if (!k) return;
+      localStorage.setItem(STORAGE_KEY, k);
+      start(k);
+    });
+    apiInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') apiSubmit.click();
+    });
+    resetKeyBtn.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    });
+
+    function start(apiKey) {
+      apiModal.classList.add('hidden');
+      resetKeyBtn.classList.remove('hidden');
+      requestAnimationFrame(() => initScene(apiKey));
+    }
+
+    // =============================================================
+    // MAIN SCENE
+    // =============================================================
+    // =============================================================
+    // AUDIO — synthesized engine drone, wind, hoop chime, race fanfare
+    // =============================================================
+    class AudioSystem {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.engineGain = null;
+        this.engineOscs = [];
+        this.engineFilter = null;
+        this.windGain = null;
+        this.windFilter = null;
+      }
+      // Browsers require a user gesture before audio can start
+      ensureStarted() {
+        if (!this.ctx) {
+          try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+          catch (e) { console.warn('Audio unavailable', e); return; }
+          this._setup();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      }
+      _setup() {
+        const ctx = this.ctx;
+        this.masterGain = ctx.createGain();
+        this.masterGain.gain.value = 0.45;
+        this.masterGain.connect(ctx.destination);
+
+        // Engine — three layered oscillators through a low-pass for a chunky drone
+        this.engineFilter = ctx.createBiquadFilter();
+        this.engineFilter.type = 'lowpass';
+        this.engineFilter.frequency.value = 700;
+        this.engineFilter.Q.value = 1.5;
+        this.engineGain = ctx.createGain();
+        this.engineGain.gain.value = 0;
+        this.engineFilter.connect(this.engineGain);
+        this.engineGain.connect(this.masterGain);
+
+        const freqs = [70, 140, 95];
+        const types = ['sawtooth', 'sawtooth', 'square'];
+        for (let i = 0; i < 3; i++) {
+          const osc = ctx.createOscillator();
+          osc.type = types[i];
+          osc.frequency.value = freqs[i];
+          osc.connect(this.engineFilter);
+          osc.start();
+          this.engineOscs.push(osc);
+        }
+
+        // Wind — filtered white noise
+        const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+        noise.loop = true;
+        this.windFilter = ctx.createBiquadFilter();
+        this.windFilter.type = 'lowpass';
+        this.windFilter.frequency.value = 500;
+        this.windFilter.Q.value = 1.5;
+        this.windGain = ctx.createGain();
+        this.windGain.gain.value = 0;
+        noise.connect(this.windFilter);
+        this.windFilter.connect(this.windGain);
+        this.windGain.connect(this.masterGain);
+        noise.start();
+      }
+      setEngine(level) {  // level 0..1
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        const f = 70 + level * 80;
+        this.engineOscs[0].frequency.setTargetAtTime(f,        t, 0.15);
+        this.engineOscs[1].frequency.setTargetAtTime(f * 1.5,  t, 0.15);
+        this.engineOscs[2].frequency.setTargetAtTime(f * 0.7,  t, 0.15);
+        this.engineGain.gain.setTargetAtTime(0.10 + level * 0.18, t, 0.15);
+      }
+      setWind(level) {
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        this.windGain.gain.setTargetAtTime(level * 0.20, t, 0.25);
+        this.windFilter.frequency.setTargetAtTime(400 + level * 1800, t, 0.25);
+      }
+      hoopPass() {
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        // Whoosh: bandpass-filtered noise burst sweeping downward
+        const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.45, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buf;
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.frequency.setValueAtTime(2200, t);
+        filt.frequency.exponentialRampToValueAtTime(400, t + 0.4);
+        filt.Q.value = 4;
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0, t);
+        ng.gain.linearRampToValueAtTime(0.55, t + 0.04);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+        noise.connect(filt); filt.connect(ng); ng.connect(this.masterGain);
+        noise.start(t); noise.stop(t + 0.45);
+
+        // Bell chime
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, t);
+        osc.frequency.exponentialRampToValueAtTime(1320, t + 0.05);
+        const og = this.ctx.createGain();
+        og.gain.setValueAtTime(0, t);
+        og.gain.linearRampToValueAtTime(0.35, t + 0.02);
+        og.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+        osc.connect(og); og.connect(this.masterGain);
+        osc.start(t); osc.stop(t + 0.35);
+      }
+      raceFinish() {
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 E5 G5 C6
+        for (let i = 0; i < notes.length; i++) {
+          const start = t + i * 0.18;
+          const dur   = i === notes.length - 1 ? 0.85 : 0.20;
+          const osc = this.ctx.createOscillator();
+          osc.type = 'triangle';
+          osc.frequency.value = notes[i];
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0, start);
+          g.gain.linearRampToValueAtTime(0.32, start + 0.02);
+          g.gain.linearRampToValueAtTime(0.30, start + dur * 0.7);
+          g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+          osc.connect(g); g.connect(this.masterGain);
+          osc.start(start); osc.stop(start + dur + 0.05);
+        }
+      }
+    }
+    const audio = new AudioSystem();
+
+    function initScene(apiKey) {
+
+      // ---- Scene & renderer ----
+      const scene = new THREE.Scene();
+
+      // Sky gradient — light blue overhead fading to warmer near horizon
+      const skyColor = new THREE.Color(0x88baea);
+      scene.background = skyColor;
+      // Light atmospheric haze for distant terrain
+      scene.fog = new THREE.FogExp2(0xb8d4ec, 0.0019);
+
+      const camera = new THREE.PerspectiveCamera(
+        62, window.innerWidth / window.innerHeight, 0.5, 2600
+      );
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      document.body.appendChild(renderer.domElement);
+
+      // ---- Daylight: warm sun + cool sky fill ----
+      const ambient = new THREE.AmbientLight(0xc8d8e8, 0.55);
+      scene.add(ambient);
+      const sun = new THREE.DirectionalLight(0xfff1cc, 1.5);
+      sun.position.set(120, 400, 90);
+      scene.add(sun);
+      const skyFill = new THREE.HemisphereLight(0xc8e0ff, 0x8a7860, 0.5);
+      scene.add(skyFill);
+
+      // =============================================================
+      // PLANE — small high-wing prop plane, white with red trim
+      // =============================================================
+      function buildPlane() {
+        const group = new THREE.Group();
+
+        const red    = new THREE.MeshStandardMaterial({ color: 0xc62828, roughness: 0.45, metalness: 0.25 });
+        const yellow = new THREE.MeshStandardMaterial({ color: 0xffd84a, roughness: 0.5,  metalness: 0.20 });
+        const cream  = new THREE.MeshStandardMaterial({ color: 0xf5e8c8, roughness: 0.55, metalness: 0.10 });
+        const dark   = new THREE.MeshStandardMaterial({ color: 0x202028, roughness: 0.4,  metalness: 0.6 });
+        const tire   = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.9 });
+        const chrome = new THREE.MeshStandardMaterial({ color: 0xc0c0c8, roughness: 0.3,  metalness: 0.85 });
+
+        // === Fuselage — slim cigar ===
+        const fuselage = new THREE.Mesh(
+          new THREE.CapsuleGeometry(0.42, 3.0, 12, 18),
+          red
+        );
+        fuselage.rotation.x = Math.PI / 2;
+        group.add(fuselage);
+
+        // White stripe (band along the side)
+        const stripe = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.43, 0.43, 0.1, 24, 1, true),
+          cream
+        );
+        stripe.rotation.x = Math.PI / 2;
+        group.add(stripe);
+
+        // === Engine cowling ===
+        const cowling = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.48, 0.4, 0.35, 14),
+          dark
+        );
+        cowling.rotation.x = Math.PI / 2;
+        cowling.position.z = -1.7;
+        group.add(cowling);
+
+        const cowlRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.49, 0.04, 6, 20),
+          chrome
+        );
+        cowlRing.rotation.y = Math.PI / 2;
+        cowlRing.position.z = -1.52;
+        group.add(cowlRing);
+
+        // Propeller spinner (chrome nose cone)
+        const spinner = new THREE.Mesh(
+          new THREE.ConeGeometry(0.12, 0.28, 14),
+          chrome
+        );
+        spinner.rotation.x = -Math.PI / 2;
+        spinner.position.z = -2.0;
+        group.add(spinner);
+
+        // Propeller blades (2-blade)
+        const propGroup = new THREE.Group();
+        propGroup.position.z = -1.93;
+        for (let i = 0; i < 2; i++) {
+          const blade = new THREE.Mesh(
+            new THREE.BoxGeometry(1.5, 0.06, 0.10),
+            dark
+          );
+          blade.rotation.z = (i / 2) * Math.PI;
+          propGroup.add(blade);
+        }
+        const propDisk = new THREE.Mesh(
+          new THREE.CircleGeometry(0.78, 24),
+          new THREE.MeshBasicMaterial({
+            color: 0xeaeaea,
+            transparent: true,
+            opacity: 0,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          })
+        );
+        propDisk.rotation.y = Math.PI / 2;
+        propGroup.add(propDisk);
+        group.add(propGroup);
+        group.userData.propeller = propGroup;
+        group.userData.propDisk = propDisk;
+        group.userData.propBlades = propGroup.children.filter(c => c.isMesh && c !== propDisk);
+
+        // === Upper wing (mounted on cabane struts above fuselage) ===
+        const upperWing = new THREE.Mesh(
+          new THREE.BoxGeometry(5.8, 0.1, 1.05),
+          yellow
+        );
+        upperWing.position.set(0, 0.85, -0.3);
+        group.add(upperWing);
+
+        // Red wingtip caps (upper)
+        for (const sign of [-1, 1]) {
+          const tipU = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.1, 1.05), red);
+          tipU.position.set(sign * 2.72, 0.85, -0.3);
+          group.add(tipU);
+        }
+
+        // === Lower wing (attached to lower fuselage) ===
+        const lowerWing = new THREE.Mesh(
+          new THREE.BoxGeometry(5.2, 0.1, 0.95),
+          yellow
+        );
+        lowerWing.position.set(0, -0.15, -0.2);
+        group.add(lowerWing);
+
+        // Red wingtip caps (lower)
+        for (const sign of [-1, 1]) {
+          const tipL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.95), red);
+          tipL.position.set(sign * 2.44, -0.15, -0.2);
+          group.add(tipL);
+        }
+
+        // === Cabane struts (fuselage top → upper wing center) ===
+        for (const sx of [-0.22, 0.22]) {
+          const cabane = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.035, 0.035, 0.55, 8),
+            cream
+          );
+          cabane.position.set(sx, 0.55, -0.35);
+          group.add(cabane);
+        }
+
+        // === Inter-plane struts (upper wing → lower wing, N-strut config) ===
+        for (const sign of [-1, 1]) {
+          // Front strut
+          const sFront = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.03, 0.03, 1.0, 8),
+            cream
+          );
+          sFront.position.set(sign * 1.65, 0.35, -0.55);
+          group.add(sFront);
+          // Rear strut
+          const sRear = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.03, 0.03, 1.0, 8),
+            cream
+          );
+          sRear.position.set(sign * 1.65, 0.35, 0.05);
+          group.add(sRear);
+        }
+
+        // === Open cockpit ===
+        // Headrest / turtle deck fairing rising from behind the cockpit
+        const turtle = new THREE.Mesh(
+          new THREE.SphereGeometry(0.4, 14, 10),
+          red
+        );
+        turtle.position.set(0, 0.32, 0.85);
+        turtle.scale.set(0.78, 0.55, 1.5);
+        group.add(turtle);
+
+        // Cockpit opening rim
+        const cockpitRim = new THREE.Mesh(
+          new THREE.TorusGeometry(0.26, 0.04, 6, 18),
+          chrome
+        );
+        cockpitRim.position.set(0, 0.42, 0.35);
+        cockpitRim.rotation.x = Math.PI / 2;
+        cockpitRim.scale.set(0.95, 0.8, 1.5);
+        group.add(cockpitRim);
+
+        // === Tail ===
+        const vstab = new THREE.Mesh(
+          new THREE.BoxGeometry(0.05, 0.85, 0.7),
+          yellow
+        );
+        vstab.position.set(0, 0.25, 2.3);
+        group.add(vstab);
+        const vstabTip = new THREE.Mesh(
+          new THREE.BoxGeometry(0.07, 0.22, 0.7),
+          red
+        );
+        vstabTip.position.set(0, 0.68, 2.3);
+        group.add(vstabTip);
+
+        const hstab = new THREE.Mesh(
+          new THREE.BoxGeometry(2.0, 0.07, 0.6),
+          yellow
+        );
+        hstab.position.set(0, -0.02, 2.5);
+        group.add(hstab);
+        const hstabRed = new THREE.Mesh(
+          new THREE.BoxGeometry(0.45, 0.08, 0.6),
+          red
+        );
+        hstabRed.position.set(0, -0.02, 2.5);
+        group.add(hstabRed);
+
+        // === Tail-dragger landing gear ===
+        for (const sign of [-1, 1]) {
+          // Strut leg (raked outward)
+          const leg = new THREE.Mesh(
+            new THREE.BoxGeometry(0.05, 0.5, 0.07),
+            cream
+          );
+          leg.position.set(sign * 0.55, -0.45, -0.2);
+          leg.rotation.z = sign * -0.2;
+          group.add(leg);
+          // Wheel pant fairing (teardrop)
+          const pant = new THREE.Mesh(
+            new THREE.SphereGeometry(0.2, 14, 10),
+            red
+          );
+          pant.position.set(sign * 0.62, -0.72, -0.2);
+          pant.scale.set(0.8, 0.95, 1.6);
+          group.add(pant);
+          // Visible wheel inside the pant
+          const wheel = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.11, 0.11, 0.06, 12),
+            tire
+          );
+          wheel.rotation.z = Math.PI / 2;
+          wheel.position.set(sign * 0.62, -0.72, -0.2);
+          group.add(wheel);
+        }
+
+        // Tail skid (classic biplane — no tail wheel)
+        const tailSkid = new THREE.Mesh(
+          new THREE.BoxGeometry(0.04, 0.22, 0.04),
+          cream
+        );
+        tailSkid.position.set(0, -0.1, 2.65);
+        tailSkid.rotation.x = 0.3;
+        group.add(tailSkid);
+
+        return group;
+      }
+
+      const plane = buildPlane();
+      plane.scale.setScalar(1.6);                // a bit chunkier for visibility from a distance
+      plane.position.set(0, 220, 180);           // spawn 220 m above campus, just off to the side
+      scene.add(plane);
+
+      // =============================================================
+      // VAPOR TRAIL — light contrail puff behind plane
+      // =============================================================
+      class VaporTrail {
+        constructor(scene, n = 100) {
+          this.pool = [];
+          const geo = new THREE.SphereGeometry(1, 6, 5);
+          for (let i = 0; i < n; i++) {
+            const mat = new THREE.MeshBasicMaterial({
+              color: 0xffffff, transparent: true, opacity: 0, depthWrite: false,
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.visible = false;
+            scene.add(mesh);
+            this.pool.push({ mesh, life: 0, maxLife: 1, vel: new THREE.Vector3() });
+          }
+          this.idx = 0;
+        }
+        spawn(pos, vel) {
+          const p = this.pool[this.idx];
+          this.idx = (this.idx + 1) % this.pool.length;
+          p.mesh.position.copy(pos);
+          p.mesh.visible = true;
+          p.life = p.maxLife = 1.6 + Math.random() * 0.8;
+          p.vel.copy(vel).multiplyScalar(-0.05);   // drift backwards relative to plane
+          p.vel.y += 0.3;
+          const s = 1.0 + Math.random() * 0.8;
+          p.mesh.scale.setScalar(s);
+          p.growth = 1.3 + Math.random() * 0.6;
+        }
+        update(dt) {
+          for (const p of this.pool) {
+            if (p.life <= 0) continue;
+            p.life -= dt;
+            p.mesh.position.addScaledVector(p.vel, dt);
+            p.mesh.scale.multiplyScalar(1 + p.growth * dt);
+            p.mesh.material.opacity = Math.max(0, p.life / p.maxLife * 0.55);
+            if (p.life <= 0) p.mesh.visible = false;
+          }
+        }
+      }
+      const vapor = new VaporTrail(scene, 140);
+
+      // =============================================================
+      // 3D TILES — Google Photorealistic, centered on UW campus
+      // =============================================================
+      const tiles = new TilesRenderer(GOOGLE_TILES_URL);
+      tiles.registerPlugin(new GoogleCloudAuthPlugin({
+        apiToken: apiKey,
+        autoRefreshToken: false,
+      }));
+      tiles.registerPlugin(new ReorientationPlugin({
+        lat:    CAMPUS_LAT * THREE.MathUtils.DEG2RAD,
+        lon:    CAMPUS_LON * THREE.MathUtils.DEG2RAD,
+        height: CAMPUS_GROUND_HEIGHT,
+      }));
+      tiles.setCamera(camera);
+      tiles.setResolutionFromRenderer(camera, renderer);
+      // Higher errorTarget = lower tile detail = much smoother streaming + framerate
+      tiles.errorTarget = 42;
+      scene.add(tiles.group);
+
+      // Loading badge
+      const tileStatus = document.getElementById('tile-status');
+      const tileStatusText = document.getElementById('tile-status-text');
+      let totalLoaded = 0;
+      tiles.addEventListener('load-tile-set', () => {
+        tileStatusText.textContent = 'streaming campus…';
+      });
+      tiles.addEventListener('load-model', () => {
+        totalLoaded++;
+        if (totalLoaded > 6) tileStatus.classList.add('hidden');
+      });
+      setTimeout(() => tileStatus.classList.add('hidden'), 15000);
+
+      // =============================================================
+      // HOOP RACE — 8 landmarks across UW + Waterloo
+      // =============================================================
+      // A clockwise tour of Waterloo's city landmarks (one UW anchor, seven city stops).
+      // Start at the iconic UW concrete tower, sweep south to Perimeter, east across the
+      // park & uptown, north past Laurier to Conestoga Mall, then swing west across the
+      // Boardwalk and finish back near campus at the McCormick Community Centre.
+      const LANDMARKS = [
+        { name: 'Dana Porter Library (UW)',           lat: 43.4684, lon: -80.5421, radius: 250,
+          desc: "UW's arts and humanities library — the iconic 10-storey concrete tower at the heart of campus, opened in 1965." },
+        { name: 'Eby Farmstead · Waterloo Park',      lat: 43.4628, lon: -80.5298, radius: 450,
+          desc: "A restored 1830s pioneer homestead inside Waterloo Park, preserving the region's Pennsylvania-German settler heritage." },
+        { name: 'Perimeter Institute',                lat: 43.4639, lon: -80.5263, radius: 250,
+          desc: "One of the world's leading centres for theoretical physics research, founded in 1999 with backing from Mike Lazaridis." },
+        { name: 'Uptown Waterloo Public Square',      lat: 43.4640, lon: -80.5235, radius: 350,
+          desc: "The civic heart of uptown Waterloo — home to festivals, the farmers' market, and a winter skating rink." },
+        { name: 'Wilfrid Laurier University',         lat: 43.4750, lon: -80.5269, radius: 450,
+          desc: "Waterloo's other university, founded 1911 — known for its business, music, and social work programs." },
+        { name: 'Conestoga Mall',                     lat: 43.4988, lon: -80.5276, radius: 500,
+          desc: "The north end's major shopping centre, anchoring Waterloo's retail district along King Street." },
+        { name: 'Albert McCormick Community Centre',  lat: 43.4774, lon: -80.5544, radius: 300,
+          desc: "A west-Waterloo recreation hub with an arena, pool, and one of the region's busiest public library branches." },
+        { name: 'The Boardwalk',                      lat: 43.4577, lon: -80.5701, radius: 500,
+          desc: "A sprawling open-air shopping and dining district on Waterloo's western edge, built out through the 2010s." },
+      ];
+
+      const HOOP_RADIUS    = 28;
+      const HOOP_THICKNESS = 1.4;
+      const HOOP_HEIGHT    = 80;   // m above ground at each landmark
+      const PASS_THRESHOLD = HOOP_RADIUS + 3;
+
+      const matPending = { color: 0x6fc4ff, emissive: 0x2a78d8, ei: 0.7 };
+      const matActive  = { color: 0xffd66a, emissive: 0xff9c20, ei: 1.4 };
+      const matPassed  = { color: 0x506070, emissive: 0x000000, ei: 0.0 };
+
+      // Course 2 (low sweep) palette — distinctly green/orange instead of blue/yellow
+      const matPendingSweep = { color: 0x5fe8a8, emissive: 0x2a8060, ei: 0.7 };
+      const matActiveSweep  = { color: 0xff8c40, emissive: 0xc04020, ei: 1.4 };
+
+      function makeHoopMat(spec) {
+        return new THREE.MeshStandardMaterial({
+          color: spec.color,
+          emissive: spec.emissive,
+          emissiveIntensity: spec.ei,
+          roughness: 0.3,
+          metalness: 0.5,
+          transparent: spec === matPassed,
+          opacity: spec === matPassed ? 0.4 : 1.0,
+        });
+      }
+
+      const hoops = LANDMARKS.map((lm, i) => {
+        const torus = new THREE.Mesh(
+          new THREE.TorusGeometry(HOOP_RADIUS, HOOP_THICKNESS, 16, 48),
+          makeHoopMat(matPending)
+        );
+        torus.visible = false;
+        torus.userData = { course: 'tour', index: i, passed: false };
+        scene.add(torus);
+        return torus;
+      });
+
+      // ---- Course 2: Campus Low Sweep — tighter rings flown low across UW ----
+      const HOOP_RADIUS_LOW = 22;
+      const HOOP_HEIGHT_LOW = 30;   // very low — encourages swooping between buildings
+      const LANDMARKS_LOW = [
+        { name: 'Engineering 7',          lat: 43.4732, lon: -80.5396 },
+        { name: 'Federation Hall',        lat: 43.4759, lon: -80.5469 },  // ~660 m NW jump
+        { name: 'Conrad Grebel',          lat: 43.4738, lon: -80.5477 },
+        { name: 'Student Life Centre',    lat: 43.4719, lon: -80.5463 },
+        { name: 'Math & Computer Bldg',   lat: 43.4723, lon: -80.5449 },
+        { name: 'Dana Porter Library',    lat: 43.4684, lon: -80.5421 },  // ~490 m S
+        { name: 'Davis Centre',           lat: 43.4729, lon: -80.5421 },
+        { name: 'Quantum-Nano Centre',    lat: 43.4719, lon: -80.5390 },
+      ];
+      const hoopsLow = LANDMARKS_LOW.map((lm, i) => {
+        const torus = new THREE.Mesh(
+          new THREE.TorusGeometry(HOOP_RADIUS_LOW, HOOP_THICKNESS, 16, 48),
+          makeHoopMat(matPendingSweep)
+        );
+        torus.visible = false;
+        torus.userData = { course: 'sweep', index: i, passed: false };
+        scene.add(torus);
+        return torus;
+      });
+
+      // Both courses indexed by id for race state lookups
+      const courses = {
+        tour:  { name: 'City Tour',         landmarks: LANDMARKS,     hoops,            height: HOOP_HEIGHT,     matPend: matPending,      matAct: matActive },
+        sweep: { name: 'Campus Low Sweep',  landmarks: LANDMARKS_LOW, hoops: hoopsLow,  height: HOOP_HEIGHT_LOW, matPend: matPendingSweep, matAct: matActiveSweep },
+      };
+
+      // ---- Course banners — sprite labels floating above each course's first hoop ----
+      function makeBannerSprite(text, color) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512; canvas.height = 128;
+        const ctx = canvas.getContext('2d');
+        // Pill background
+        const r = 28;
+        ctx.fillStyle = 'rgba(8, 20, 36, 0.85)';
+        ctx.beginPath();
+        ctx.moveTo(r, 14);
+        ctx.lineTo(canvas.width - r, 14);
+        ctx.arcTo(canvas.width, 14, canvas.width, 14 + r, r);
+        ctx.lineTo(canvas.width, canvas.height - 14 - r);
+        ctx.arcTo(canvas.width, canvas.height - 14, canvas.width - r, canvas.height - 14, r);
+        ctx.lineTo(r, canvas.height - 14);
+        ctx.arcTo(0, canvas.height - 14, 0, canvas.height - 14 - r, r);
+        ctx.lineTo(0, 14 + r);
+        ctx.arcTo(0, 14, r, 14, r);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        // Text
+        ctx.font = 'bold 60px Helvetica Neue, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = color;
+        ctx.shadowColor = 'rgba(0,0,0,0.6)';
+        ctx.shadowBlur = 6;
+        ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 4);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.minFilter = THREE.LinearFilter;
+        const mat = new THREE.SpriteMaterial({
+          map: tex,
+          transparent: true,
+          depthWrite: false,
+        });
+        const sprite = new THREE.Sprite(mat);
+        sprite.scale.set(60, 15, 1);
+        return sprite;
+      }
+      const tourBanner  = makeBannerSprite('COURSE 1', '#ffd66a');
+      const sweepBanner = makeBannerSprite('COURSE 2', '#ff8c40');
+      tourBanner.visible  = false;
+      sweepBanner.visible = false;
+      scene.add(tourBanner);
+      scene.add(sweepBanner);
+
+      // ---- Beacon beams over each landmark (always-visible markers) ----
+      const BEAM_HEIGHT = 800;
+      const beams = LANDMARKS.map(() => {
+        const geo = new THREE.CylinderGeometry(4.5, 1.0, BEAM_HEIGHT, 16, 1, true);
+        const mat = new THREE.MeshBasicMaterial({
+          color: 0x9ccae8,
+          transparent: true,
+          opacity: 0.22,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        });
+        const beam = new THREE.Mesh(geo, mat);
+        beam.visible = false;
+        scene.add(beam);
+        return beam;
+      });
+
+      function setBeamState(i, state) {
+        const m = beams[i].material;
+        switch (state) {
+          case 'default': m.color.setHex(0x9ccae8); m.opacity = 0.22; break;
+          case 'look':    m.color.setHex(0xffd66a); m.opacity = 0.55; break;
+          case 'pending': m.color.setHex(0x6fc4ff); m.opacity = 0.40; break;
+          case 'active':  m.color.setHex(0xffd66a); m.opacity = 0.72; break;
+          case 'passed':  m.color.setHex(0x4a5666); m.opacity = 0.12; break;
+        }
+      }
+
+      // =============================================================
+      // POINTS OF INTEREST — non-race landmarks with teal beacons + info cards
+      // (coordinates are approximate — easy to nudge if a beam is off-building)
+      // =============================================================
+      const POIS = [
+        { name: 'Engineering 7 (UW)', lat: 43.4732, lon: -80.5396, radius: 240,
+          desc: "UW's flagship engineering building, opened 2018. Its curved glass atrium and rooftop student-design bays make it one of the most distinctive structures on campus." },
+        { name: 'Math & Computer Building (UW)', lat: 43.4723, lon: -80.5449, radius: 240,
+          desc: "Home of UW's world-renowned Faculty of Mathematics. The giant pink necktie on its facade is the faculty's unofficial mascot." },
+        { name: 'Student Life Centre (UW)', lat: 43.4719, lon: -80.5463, radius: 220,
+          desc: "The hub of UW student life — clubs, food, the Bombshelter pub, and a Turnkey Desk that never closes." },
+        { name: 'Davis Centre (UW)', lat: 43.4729, lon: -80.5421, radius: 230,
+          desc: "Houses the Davis Centre Library and much of UW's computer science research, wrapped in unmistakable brutalist concrete." },
+        { name: 'Conrad Grebel University College', lat: 43.4738, lon: -80.5477, radius: 220,
+          desc: "A Mennonite-affiliated college federated with UW, known for its peace & conflict studies program and its chapel choir." },
+        { name: 'CIGI Campus', lat: 43.4626, lon: -80.5268, radius: 240,
+          desc: "The Centre for International Governance Innovation — a global-affairs think tank co-founded by BlackBerry's Jim Balsillie." },
+        { name: 'Waterloo Memorial Recreation Complex', lat: 43.4634, lon: -80.5283, radius: 280,
+          desc: "Waterloo's main community arena and aquatic centre, tucked just south of Waterloo Park." },
+        { name: 'Bauer Lofts', lat: 43.4648, lon: -80.5232, radius: 220,
+          desc: "A landmark uptown condo tower built into the historic W.C. Bauer warehouse — one of Waterloo's first major loft conversions." },
+        { name: 'Columbia Lake (UW North Campus)', lat: 43.4796, lon: -80.5535, radius: 350,
+          desc: "A constructed lake on UW's North Campus, ringed by trails and used for recreation and stormwater management." },
+        { name: 'Federation Hall (UW)', lat: 43.4759, lon: -80.5469, radius: 230,
+          desc: "UW's largest event venue — host to concerts, formals, and the legendary first-year orientation events." },
+      ];
+
+      const POI_BEAM_HEIGHT = 480;
+      const poiBeams = POIS.map(() => {
+        // Low-poly open cylinder, kept cheap — 8 sides, no caps
+        const geo = new THREE.CylinderGeometry(3, 0.7, POI_BEAM_HEIGHT, 8, 1, true);
+        const mat = new THREE.MeshBasicMaterial({
+          color: 0x5fe8c8,
+          transparent: true,
+          opacity: 0.16,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        });
+        const beam = new THREE.Mesh(geo, mat);
+        beam.visible = false;
+        scene.add(beam);
+        return beam;
+      });
+      let poisPlaced = false;
+
+      // ---- Guide arrows that scroll toward the first hoop (pre-race) ----
+      const GUIDE_ARROW_COUNT = 5;
+      const guideArrows = [];
+      for (let gi = 0; gi < GUIDE_ARROW_COUNT; gi++) {
+        const geo = new THREE.ConeGeometry(3.2, 9, 4);
+        geo.rotateX(Math.PI / 2);                  // apex along local +Z so lookAt() aims it AT the target
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0xffd66a,
+          emissive: 0xff9c20,
+          emissiveIntensity: 1.4,
+          roughness: 0.4,
+          metalness: 0.3,
+          transparent: true,
+          opacity: 0.0,
+        });
+        const arrow = new THREE.Mesh(geo, mat);
+        arrow.visible = false;
+        scene.add(arrow);
+        guideArrows.push(arrow);
+      }
+      let guideArrowTime = 0;
+
+      let hoopsPlaced = false;
+      function placeHoops() {
+        if (hoopsPlaced) return;
+        // Don't place until ReorientationPlugin has transformed the tile group
+        if (tiles.group.position.lengthSq() < 0.01) return;
+        for (let i = 0; i < LANDMARKS.length; i++) {
+          const lm = LANDMARKS[i];
+          const here = new THREE.Vector3();
+          tiles.ellipsoid.getCartographicToPosition(
+            lm.lat * THREE.MathUtils.DEG2RAD,
+            lm.lon * THREE.MathUtils.DEG2RAD,
+            CAMPUS_GROUND_HEIGHT + HOOP_HEIGHT,
+            here
+          );
+          here.applyMatrix4(tiles.group.matrixWorld);
+          hoops[i].position.copy(here);
+
+          // Beam: same lat/lon, centered vertically so it stretches from ground into sky
+          const beamCenter = new THREE.Vector3();
+          tiles.ellipsoid.getCartographicToPosition(
+            lm.lat * THREE.MathUtils.DEG2RAD,
+            lm.lon * THREE.MathUtils.DEG2RAD,
+            CAMPUS_GROUND_HEIGHT + BEAM_HEIGHT / 2,
+            beamCenter
+          );
+          beamCenter.applyMatrix4(tiles.group.matrixWorld);
+          beams[i].position.copy(beamCenter);
+          beams[i].visible = true;
+
+          // Orient the hoop toward the NEXT landmark so you fly through it head-on
+          const next = LANDMARKS[(i + 1) % LANDMARKS.length];
+          const there = new THREE.Vector3();
+          tiles.ellipsoid.getCartographicToPosition(
+            next.lat * THREE.MathUtils.DEG2RAD,
+            next.lon * THREE.MathUtils.DEG2RAD,
+            CAMPUS_GROUND_HEIGHT + HOOP_HEIGHT,
+            there
+          );
+          there.applyMatrix4(tiles.group.matrixWorld);
+          hoops[i].lookAt(there);
+        }
+
+        // Place the point-of-interest beacons (vertical, centered above ground)
+        for (let i = 0; i < POIS.length; i++) {
+          const poi = POIS[i];
+          const center = new THREE.Vector3();
+          tiles.ellipsoid.getCartographicToPosition(
+            poi.lat * THREE.MathUtils.DEG2RAD,
+            poi.lon * THREE.MathUtils.DEG2RAD,
+            CAMPUS_GROUND_HEIGHT + POI_BEAM_HEIGHT / 2,
+            center
+          );
+          center.applyMatrix4(tiles.group.matrixWorld);
+          poiBeams[i].position.copy(center);
+          poiBeams[i].visible = true;
+        }
+        poisPlaced = true;
+
+        // Place the Course 2 (sweep) hoops at low altitude
+        for (let i = 0; i < LANDMARKS_LOW.length; i++) {
+          const lm = LANDMARKS_LOW[i];
+          const here = new THREE.Vector3();
+          tiles.ellipsoid.getCartographicToPosition(
+            lm.lat * THREE.MathUtils.DEG2RAD,
+            lm.lon * THREE.MathUtils.DEG2RAD,
+            CAMPUS_GROUND_HEIGHT + HOOP_HEIGHT_LOW,
+            here
+          );
+          here.applyMatrix4(tiles.group.matrixWorld);
+          hoopsLow[i].position.copy(here);
+
+          // Orient toward the next sweep hoop so the chevrons point the right way
+          const next = LANDMARKS_LOW[(i + 1) % LANDMARKS_LOW.length];
+          const there = new THREE.Vector3();
+          tiles.ellipsoid.getCartographicToPosition(
+            next.lat * THREE.MathUtils.DEG2RAD,
+            next.lon * THREE.MathUtils.DEG2RAD,
+            CAMPUS_GROUND_HEIGHT + HOOP_HEIGHT_LOW,
+            there
+          );
+          there.applyMatrix4(tiles.group.matrixWorld);
+          hoopsLow[i].lookAt(there);
+        }
+
+        // Float course banners above their respective starting hoops
+        tourBanner.position.copy(hoops[0].position);
+        tourBanner.position.y += 38;
+        sweepBanner.position.copy(hoopsLow[0].position);
+        sweepBanner.position.y += 28;
+
+        hoopsPlaced = true;
+        setIdleState();   // both courses visible, first hoop of each highlighted
+      }
+      tiles.addEventListener('load-tile-set', placeHoops);
+
+      // ---- Race state & UI ----
+      // 'idle'     — first hoop visible & active; guide arrows usher player toward it.
+      //              Entering the first hoop auto-starts the race.
+      // 'racing'   — timer running; remaining hoops shown; yellow compass needle active.
+      // 'finished' — completion modal up.
+      const race = {
+        state: 'idle',
+        activeCourseId: null,    // 'tour' | 'sweep' — which course is being raced
+        currentHoop: 0,
+        startTime: 0,
+        canStart: false, // armed once plane is outside both first-hoop thresholds
+      };
+
+      const racePanel      = document.getElementById('race-panel');
+      const raceTarget     = document.getElementById('race-target');
+      const raceProgress   = document.getElementById('race-progress');
+      const raceTimer      = document.getElementById('race-timer');
+      const raceDistVal    = document.getElementById('race-dist-value');
+      const raceCancelBtn  = document.getElementById('race-cancel');
+      const raceFinish     = document.getElementById('race-finish');
+      const raceFinalTime  = document.getElementById('race-final-time');
+      const raceRestartBtn = document.getElementById('race-restart');
+      const raceCloseFinishBtn = document.getElementById('race-close-finish');
+
+      function formatTime(seconds) {
+        const m = Math.floor(seconds / 60);
+        const s = (seconds % 60).toFixed(1).padStart(4, '0');
+        return `${m}:${s}`;
+      }
+
+      // ---- Leaderboard (per-course, persisted in localStorage) ----
+      const LB_KEYS = { tour: 'watwings_lb_tour', sweep: 'watwings_lb_sweep' };
+      const LB_SIZE = 5;
+      const LB_PLACEHOLDER_TIME = 600;  // 10:00.0
+
+      function loadLeaderboard(courseId) {
+        try {
+          const raw = localStorage.getItem(LB_KEYS[courseId]);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return parsed.slice(0, LB_SIZE);
+            }
+          }
+        } catch (e) { /* fall through to placeholder init */ }
+        // First run / corrupted — seed with five 10-minute placeholders
+        const init = [];
+        for (let i = 0; i < LB_SIZE; i++) {
+          init.push({ name: '—', time: LB_PLACEHOLDER_TIME });
+        }
+        saveLeaderboard(courseId, init);
+        return init;
+      }
+      function saveLeaderboard(courseId, entries) {
+        try {
+          localStorage.setItem(LB_KEYS[courseId], JSON.stringify(entries.slice(0, LB_SIZE)));
+        } catch (e) {}
+      }
+      function leaderboardQualifies(courseId, time) {
+        const lb = loadLeaderboard(courseId);
+        return lb.length < LB_SIZE || time < lb[lb.length - 1].time;
+      }
+      function leaderboardAdd(courseId, name, time) {
+        const lb = loadLeaderboard(courseId);
+        const cleanName = (name || 'ANON').replace(/[^\w\s\-.!?]/g, '').slice(0, 16).toUpperCase() || 'ANON';
+        lb.push({ name: cleanName, time });
+        lb.sort((a, b) => a.time - b.time);
+        const trimmed = lb.slice(0, LB_SIZE);
+        saveLeaderboard(courseId, trimmed);
+        return trimmed;
+      }
+      // Seed both leaderboards on startup so the UI always has 5 rows to show
+      loadLeaderboard('tour');
+      loadLeaderboard('sweep');
+
+      // Leaderboard / name-input DOM refs
+      const raceCourseNameEl = document.getElementById('race-course-name');
+      const raceLeaderboardEl = document.getElementById('race-leaderboard');
+      const raceNameInputWrap = document.getElementById('race-name-input-wrap');
+      const raceNameInput     = document.getElementById('race-name-input');
+      const raceNameSaveBtn   = document.getElementById('race-name-save');
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({
+          '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+        }[c]));
+      }
+
+      function renderLeaderboard(courseId, highlightTime) {
+        const lb = loadLeaderboard(courseId);
+        raceLeaderboardEl.innerHTML = '';
+        let highlighted = false;
+        for (let i = 0; i < lb.length; i++) {
+          const li = document.createElement('li');
+          // Highlight ONE row matching the just-saved time (avoid highlighting placeholders)
+          if (!highlighted && highlightTime != null
+              && Math.abs(lb[i].time - highlightTime) < 0.05
+              && lb[i].name !== '—') {
+            li.className = 'new-entry';
+            highlighted = true;
+          }
+          li.innerHTML =
+            `<span class="rank">${i + 1}.</span>` +
+            `<span class="name">${escapeHtml(lb[i].name)}</span>` +
+            `<span class="time">${formatTime(lb[i].time)}</span>`;
+          raceLeaderboardEl.appendChild(li);
+        }
+      }
+
+      // Tracks the just-finished race so the SAVE button knows what to record
+      let pendingFinish = null;
+
+      function setIdleState() {
+        race.state = 'idle';
+        race.activeCourseId = null;
+        race.currentHoop = 0;
+        // Show ALL hoops of BOTH courses; first hoop of each is highlighted as the entry
+        for (const id in courses) {
+          const c = courses[id];
+          for (let i = 0; i < c.hoops.length; i++) {
+            c.hoops[i].userData.passed = false;
+            c.hoops[i].visible = true;
+            c.hoops[i].material = makeHoopMat(i === 0 ? c.matAct : c.matPend);
+          }
+        }
+        if (hoopsPlaced) {
+          for (let i = 0; i < beams.length; i++) {
+            setBeamState(i, i === 0 ? 'active' : 'default');
+          }
+        }
+        racePanel.classList.add('hidden');
+        raceFinish.classList.add('hidden');
+        nextHoopMarker.classList.add('hidden');
+        // Course banners are visible only in idle, so the player can pick a course
+        if (hoopsPlaced) {
+          tourBanner.visible  = true;
+          sweepBanner.visible = true;
+        }
+        // Arm canStart only once plane is clear of BOTH first hoops
+        race.canStart = hoopsPlaced
+          && plane.position.distanceTo(hoops[0].position)    > PASS_THRESHOLD * 3
+          && plane.position.distanceTo(hoopsLow[0].position) > PASS_THRESHOLD * 3;
+      }
+
+      function startRace(courseId) {
+        const c = courses[courseId];
+        race.state = 'racing';
+        race.activeCourseId = courseId;
+        race.currentHoop = 1;
+        race.startTime = performance.now();
+        audio.hoopPass();
+
+        // Hide every other course's hoops while this race is on
+        for (const id in courses) {
+          if (id === courseId) continue;
+          for (const h of courses[id].hoops) h.visible = false;
+        }
+
+        // Mark hoop 0 as passed; show the rest with race-state coloring
+        c.hoops[0].userData.passed = true;
+        c.hoops[0].material = makeHoopMat(matPassed);
+        for (let i = 1; i < c.hoops.length; i++) {
+          c.hoops[i].visible = true;
+          c.hoops[i].material = makeHoopMat(i === 1 ? c.matAct : c.matPend);
+        }
+
+        // Race-landmark beams only mean something for the city-tour course
+        if (courseId === 'tour') {
+          setBeamState(0, 'passed');
+          for (let i = 1; i < c.hoops.length; i++) {
+            setBeamState(i, i === 1 ? 'active' : 'pending');
+          }
+        } else {
+          for (let i = 0; i < beams.length; i++) setBeamState(i, 'default');
+        }
+
+        racePanel.classList.remove('hidden');
+        raceFinish.classList.add('hidden');
+        nextHoopMarker.classList.remove('hidden');
+        tourBanner.visible  = false;
+        sweepBanner.visible = false;
+      }
+
+      function endRace() {
+        race.state = 'finished';
+        audio.raceFinish();
+        const elapsed = (performance.now() - race.startTime) / 1000;
+        const courseId = race.activeCourseId;
+
+        raceFinalTime.textContent = formatTime(elapsed);
+        raceCourseNameEl.textContent = (courses[courseId]?.name || 'Race').toUpperCase();
+
+        // Leaderboard — show top 5 first, then prompt for name if the time qualified
+        renderLeaderboard(courseId, null);
+        if (leaderboardQualifies(courseId, elapsed)) {
+          pendingFinish = { courseId, elapsed };
+          raceNameInputWrap.classList.remove('hidden');
+          raceNameInput.value = '';
+          // Defer focus so the modal CSS transition isn't racing the focus event
+          setTimeout(() => raceNameInput.focus(), 100);
+        } else {
+          pendingFinish = null;
+          raceNameInputWrap.classList.add('hidden');
+        }
+
+        raceFinish.classList.remove('hidden');
+        racePanel.classList.add('hidden');
+        nextHoopMarker.classList.add('hidden');
+        for (const id in courses) {
+          for (const h of courses[id].hoops) h.visible = false;
+        }
+        for (let i = 0; i < beams.length; i++) setBeamState(i, 'default');
+        tourBanner.visible  = false;
+        sweepBanner.visible = false;
+      }
+
+      // Commit the player's name into the leaderboard for the just-finished race
+      function commitLeaderboardEntry(name) {
+        if (!pendingFinish) return;
+        const { courseId, elapsed } = pendingFinish;
+        leaderboardAdd(courseId, name, elapsed);
+        renderLeaderboard(courseId, elapsed);
+        raceNameInputWrap.classList.add('hidden');
+        pendingFinish = null;
+      }
+      raceNameSaveBtn.addEventListener('click', () => {
+        commitLeaderboardEntry(raceNameInput.value.trim() || 'ANON');
+      });
+      raceNameInput.addEventListener('keydown', (e) => {
+        e.stopPropagation();   // don't let WASD type-throughs steer the plane
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          commitLeaderboardEntry(raceNameInput.value.trim() || 'ANON');
+        }
+      });
+
+      function cancelRace() { setIdleState(); }
+
+      raceCancelBtn.addEventListener('click', cancelRace);
+      function finishOut() {
+        // If the player qualified but never hit SAVE, auto-commit with whatever they typed
+        if (pendingFinish) {
+          commitLeaderboardEntry(raceNameInput.value.trim() || 'ANON');
+        }
+        setIdleState();
+      }
+      raceRestartBtn.addEventListener('click', finishOut);
+      raceCloseFinishBtn.addEventListener('click', finishOut);
+
+      function updateRace(now) {
+        if (!hoopsPlaced) return;
+
+        // Idle — auto-start when player flies through ANY course's first hoop
+        if (race.state === 'idle') {
+          const distTour  = plane.position.distanceTo(hoops[0].position);
+          const distSweep = plane.position.distanceTo(hoopsLow[0].position);
+          if (!race.canStart) {
+            if (distTour > PASS_THRESHOLD * 3 && distSweep > PASS_THRESHOLD * 3) {
+              race.canStart = true;
+            }
+            return;
+          }
+          // Whichever first-hoop you cross first wins
+          if (distTour < PASS_THRESHOLD)        startRace('tour');
+          else if (distSweep < PASS_THRESHOLD)  startRace('sweep');
+          return;
+        }
+
+        if (race.state !== 'racing') return;
+
+        const c = courses[race.activeCourseId];
+        const currentHoopMesh = c.hoops[race.currentHoop];
+
+        // Pulse the active hoop; for the tour course, pulse its beam too
+        currentHoopMesh.material.emissiveIntensity = 1.2 + Math.sin(now * 0.005) * 0.5;
+        if (race.activeCourseId === 'tour') {
+          beams[race.currentHoop].material.opacity = 0.65 + Math.sin(now * 0.005) * 0.18;
+        }
+
+        // Pass detection
+        const dist = plane.position.distanceTo(currentHoopMesh.position);
+        if (dist < PASS_THRESHOLD) {
+          audio.hoopPass();
+          currentHoopMesh.userData.passed = true;
+          currentHoopMesh.material = makeHoopMat(matPassed);
+          if (race.activeCourseId === 'tour') {
+            setBeamState(race.currentHoop, 'passed');
+          }
+          race.currentHoop++;
+          if (race.currentHoop >= c.landmarks.length) {
+            endRace();
+            return;
+          }
+          c.hoops[race.currentHoop].material = makeHoopMat(c.matAct);
+          if (race.activeCourseId === 'tour') {
+            setBeamState(race.currentHoop, 'active');
+          }
+        }
+
+        // HUD update
+        const target = c.landmarks[race.currentHoop];
+        raceTarget.textContent = target.name;
+        raceProgress.textContent = `${race.currentHoop + 1} / ${c.landmarks.length}`;
+        raceTimer.textContent = formatTime((now - race.startTime) / 1000);
+        raceDistVal.textContent = Math.round(plane.position.distanceTo(c.hoops[race.currentHoop].position));
+
+        // Next-hoop marker position is computed in updateHUD (needs current heading too).
+      }
+
+      // ---- Unified proximity info — race landmarks AND POIs share one info card ----
+      const poiCard      = document.getElementById('poi-card');
+      const poiCardLabel = document.getElementById('poi-card-label');
+      const poiCardName  = document.getElementById('poi-card-name');
+      const poiCardDesc  = document.getElementById('poi-card-desc');
+      let currentCardKey = null;
+
+      function updateNearbyInfo() {
+        if (!hoopsPlaced) return;
+
+        // Search BOTH landmark sets for the single closest one the plane is inside
+        let best = null, bestDist = Infinity;
+        for (let i = 0; i < LANDMARKS.length; i++) {
+          const radius = LANDMARKS[i].radius || 350;
+          const dx = plane.position.x - beams[i].position.x;
+          const dz = plane.position.z - beams[i].position.z;
+          const d = Math.sqrt(dx * dx + dz * dz);
+          if (d < radius && d < bestDist) {
+            bestDist = d;
+            best = { type: 'race', idx: i, name: LANDMARKS[i].name, desc: LANDMARKS[i].desc };
+          }
+        }
+        if (poisPlaced) {
+          for (let i = 0; i < POIS.length; i++) {
+            const dx = plane.position.x - poiBeams[i].position.x;
+            const dz = plane.position.z - poiBeams[i].position.z;
+            const d = Math.sqrt(dx * dx + dz * dz);
+            if (d < POIS[i].radius && d < bestDist) {
+              bestDist = d;
+              best = { type: 'poi', idx: i, name: POIS[i].name, desc: POIS[i].desc };
+            }
+          }
+        }
+
+        // Race-landmark beam coloring — skip while racing (the race owns those colors then)
+        if (race.state !== 'racing') {
+          for (let i = 0; i < beams.length; i++) {
+            if (race.state === 'idle' && i === 0) {
+              setBeamState(i, 'active');
+            } else if (best && best.type === 'race' && best.idx === i) {
+              setBeamState(i, 'look');
+            } else {
+              setBeamState(i, 'default');
+            }
+          }
+        }
+
+        // POI beacon brightness
+        for (let i = 0; i < poiBeams.length; i++) {
+          poiBeams[i].material.opacity =
+            (best && best.type === 'poi' && best.idx === i) ? 0.55 : 0.16;
+        }
+
+        // Info card — only re-populate the DOM when the nearest target changes
+        if (best) {
+          const key = best.type + best.idx;
+          if (currentCardKey !== key) {
+            poiCardLabel.textContent = best.type === 'race' ? 'Race Landmark' : 'Point of Interest';
+            poiCardName.textContent  = best.name;
+            poiCardDesc.textContent  = best.desc;
+            currentCardKey = key;
+          }
+          poiCard.classList.remove('hidden');
+        } else {
+          poiCard.classList.add('hidden');
+          currentCardKey = null;
+        }
+      }
+
+      // ---- Guide arrows that scroll toward the *next* hoop in either state ----
+      // Always aligned with the hoop's own axis (perpendicular to its ring) so the
+      // chevrons indicate the through-the-hoop trajectory toward the *next* landmark.
+      function updateGuideArrows(dt) {
+        if (!hoopsPlaced) {
+          for (const a of guideArrows) a.visible = false;
+          return;
+        }
+
+        // Pick the right target hoop:
+        //   idle    — whichever course's first hoop is closer to the plane
+        //   racing  — current target of the active course
+        //   else    — hide arrows
+        let targetHoop = null;
+        if (race.state === 'idle') {
+          const dT = plane.position.distanceTo(hoops[0].position);
+          const dS = plane.position.distanceTo(hoopsLow[0].position);
+          targetHoop = dT <= dS ? hoops[0] : hoopsLow[0];
+        } else if (race.state === 'racing') {
+          targetHoop = courses[race.activeCourseId].hoops[race.currentHoop];
+        }
+        if (!targetHoop) {
+          for (const a of guideArrows) a.visible = false;
+          return;
+        }
+
+        guideArrowTime += dt;
+        const SPACING      = 38;
+        const TOTAL_LEN    = SPACING * GUIDE_ARROW_COUNT;
+        const SCROLL_SPEED = 22; // m/s
+
+        const targetPos  = targetHoop.position;
+
+        // The hoop is oriented to face the next landmark — its local +Z is the
+        // "through-and-onward" axis. Arrows trail on the opposite (-Z) side and
+        // point INTO the hoop along that axis. This guarantees:
+        //   1) chevrons are perpendicular to the hoop's plane
+        //   2) flying along them carries you through the hoop toward the next one
+        const exitDir = new THREE.Vector3(0, 0, 1).applyQuaternion(targetHoop.quaternion);
+        const backDir = exitDir.clone().negate();
+
+        for (let i = 0; i < guideArrows.length; i++) {
+          const a = guideArrows[i];
+          let d = (i * SPACING - guideArrowTime * SCROLL_SPEED) % TOTAL_LEN;
+          if (d < 0) d += TOTAL_LEN;
+          a.position.copy(targetPos).addScaledVector(backDir, d + 32);
+          a.lookAt(targetPos);
+          const t = 1 - d / TOTAL_LEN;
+          a.material.opacity = Math.min(0.9, t * 1.6);
+          a.visible = true;
+        }
+      }
+
+      // =============================================================
+      // PLANE STATE + CONTROLS — real flight model
+      // The plane always moves forward at `speed` along its heading.
+      // W speeds up, S slows down (toward MIN_SPEED), A/D steer,
+      // CapsLock pitches the nose up to climb, L-Shift pitches down to dive.
+      // No mouse look — the camera is locked behind the plane facing forward.
+      // =============================================================
+      const MIN_SPEED = 25;       // slowest cruise — default & lower bound
+      const MAX_SPEED = 180;      // top speed
+      const ACCEL = 55;           // m/s² when holding W or S
+      const SPEED_DECAY = 0.7;    // per-second pull back toward MIN_SPEED
+
+      const TURN = 1.3;
+      const PITCH_TARGET = 0.32;  // ~18° nose tilt for climb/dive
+      const Y_MIN = -100;
+      const Y_MAX = 1200;
+      const GROUND_BUFFER = 4.0;
+
+      const ply = {
+        pos: plane.position,
+        yaw:   0,
+        pitch: 0,
+        bank:  0,
+        speed: MIN_SPEED,
+      };
+
+      // Camera trails behind the plane and follows its heading — no orbiting.
+      // `cockpit: true` switches to first-person view from inside the open cockpit.
+      const cam = { pitch: 0.20, dist: 22, cockpit: false };
+      const CAM_DIST_MIN = 8;
+      const CAM_DIST_MAX = 120;
+
+      const groundRaycaster = new THREE.Raycaster();
+      groundRaycaster.far = 500;
+      const DOWN_VEC = new THREE.Vector3(0, -1, 0);
+
+      // Forward-cast for horizontal wall/building collision
+      const forwardRaycaster = new THREE.Raycaster();
+      forwardRaycaster.far = 80;
+      const FORWARD_BUFFER = 5.0;
+
+      // Keys — also tracks CapsLock toggle state
+      const keys = Object.create(null);
+      const BLOCKED_DEFAULTS = new Set([
+        'ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space',
+      ]);
+      document.addEventListener('keydown', e => {
+        if (BLOCKED_DEFAULTS.has(e.code)) e.preventDefault();
+        audio.ensureStarted();
+        // Toggle-style keys: only fire on the first keydown, not on auto-repeat
+        if (!keys[e.code]) {
+          if (e.code === 'KeyC') cam.cockpit = !cam.cockpit;
+        }
+        keys[e.code] = true;
+      });
+      document.addEventListener('keyup', e => {
+        keys[e.code] = false;
+      });
+
+      // Wheel: zoom the chase camera in/out
+      document.addEventListener('wheel', (e) => {
+        cam.dist = Math.max(CAM_DIST_MIN, Math.min(CAM_DIST_MAX, cam.dist + e.deltaY * 0.04));
+        e.preventDefault();
+      }, { passive: false });
+
+      function updatePlane(dt) {
+        // ---- Throttle ----
+        if (keys.KeyW) {
+          ply.speed = Math.min(MAX_SPEED, ply.speed + ACCEL * dt);
+        } else if (keys.KeyS) {
+          ply.speed = Math.max(MIN_SPEED, ply.speed - ACCEL * dt);
+        } else {
+          ply.speed += (MIN_SPEED - ply.speed) * Math.min(1, dt * SPEED_DECAY);
+        }
+
+        // ---- Steering ----
+        if (keys.KeyA) ply.yaw += TURN * dt;
+        if (keys.KeyD) ply.yaw -= TURN * dt;
+
+        // ---- Pitch (climb / dive) ----
+        let pitchTarget = 0;
+        if (keys.Space)     pitchTarget =  PITCH_TARGET;
+        if (keys.ShiftLeft) pitchTarget = -PITCH_TARGET;
+        ply.pitch += (pitchTarget - ply.pitch) * Math.min(1, dt * 3);
+
+        // ---- Forward motion: decompose into horizontal (collision-checked) and vertical (free) ----
+        const horizForward = new THREE.Vector3(0, 0, -1).applyAxisAngle(
+          new THREE.Vector3(0, 1, 0), ply.yaw
+        );
+        const moveDist = ply.speed * dt;
+        const cosPitch = Math.cos(ply.pitch);
+        const sinPitch = Math.sin(ply.pitch);
+        const horizMove = moveDist * cosPitch;
+        const vertMove  = moveDist * sinPitch;
+
+        // Cast ray horizontally to detect walls / buildings ahead
+        let allowedHoriz = horizMove;
+        if (horizMove > 0.0001) {
+          forwardRaycaster.set(ply.pos, horizForward);
+          forwardRaycaster.far = horizMove + FORWARD_BUFFER;
+          const fwdHits = forwardRaycaster.intersectObject(tiles.group, true);
+          if (fwdHits.length > 0) {
+            allowedHoriz = Math.max(0, fwdHits[0].distance - FORWARD_BUFFER);
+            ply.speed = Math.max(MIN_SPEED, ply.speed * 0.35); // bleed speed on impact
+          }
+        }
+        ply.pos.addScaledVector(horizForward, allowedHoriz);
+        ply.pos.y += vertMove;
+
+        // ---- 5 km horizontal boundary around UW ----
+        const MAX_RADIUS = 5000;
+        const horizDist = Math.hypot(ply.pos.x, ply.pos.z);
+        if (horizDist > MAX_RADIUS) {
+          const scale = MAX_RADIUS / horizDist;
+          ply.pos.x *= scale;
+          ply.pos.z *= scale;
+        }
+
+        // ---- Altitude ceiling ----
+        if (ply.pos.y > Y_MAX) ply.pos.y = Y_MAX;
+
+        // ---- Ground / building collision ----
+        groundRaycaster.set(ply.pos, DOWN_VEC);
+        const groundHits = groundRaycaster.intersectObject(tiles.group, true);
+        const floorY = groundHits.length > 0
+          ? Math.max(Y_MIN, groundHits[0].point.y + GROUND_BUFFER)
+          : Y_MIN;
+        if (ply.pos.y < floorY) ply.pos.y = floorY;
+
+        // ---- Visual bank into turns ----
+        const targetBank = (keys.KeyA ? 0.55 : 0) + (keys.KeyD ? -0.55 : 0);
+        ply.bank += (targetBank - ply.bank) * Math.min(1, dt * 4);
+
+        // ---- Apply rotation ----
+        plane.rotation.order = 'YXZ';
+        plane.rotation.y = ply.yaw;
+        plane.rotation.x = ply.pitch;
+        plane.rotation.z = ply.bank;
+
+        // ---- Propeller scales with speed ----
+        const speedFrac = (ply.speed - MIN_SPEED) / (MAX_SPEED - MIN_SPEED);
+        const propRate = 30 + speedFrac * 55;
+        plane.userData.propeller.rotation.z -= dt * propRate;
+        const blur = Math.min(1, propRate / 40);
+        plane.userData.propDisk.material.opacity = blur * 0.55;
+        for (const b of plane.userData.propBlades) {
+          b.material.opacity = 1 - blur * 0.85;
+          b.material.transparent = true;
+        }
+
+        // ---- Vapor only at high speed ----
+        vapor.update(dt);
+        if (ply.speed > MAX_SPEED * 0.7 && Math.random() < 0.5) {
+          const back = new THREE.Vector3(0, 0, 3.0 * plane.scale.x).applyEuler(plane.rotation);
+          const velApprox = forward.clone().multiplyScalar(ply.speed);
+          vapor.spawn(ply.pos.clone().add(back), velApprox);
+        }
+
+        // ---- Engine + wind audio scale with current speed ----
+        const audioLevel = (ply.speed - MIN_SPEED) / (MAX_SPEED - MIN_SPEED);
+        audio.setEngine(audioLevel);
+        audio.setWind(audioLevel);
+      }
+
+      const cameraTarget = new THREE.Vector3();
+      const _camLocal  = new THREE.Vector3();
+      const _lookLocal = new THREE.Vector3();
+
+      function updateCamera(dt) {
+        if (cam.cockpit) {
+          // First-person cockpit view — snap camera into the cockpit, look forward
+          plane.updateMatrixWorld();
+          _camLocal.set(0, 0.5, 0.3).applyMatrix4(plane.matrixWorld);
+          camera.position.copy(_camLocal);
+          _lookLocal.set(0, 0.5, -10).applyMatrix4(plane.matrixWorld);
+          cameraTarget.copy(_lookLocal);
+          camera.lookAt(cameraTarget);
+        } else {
+          // Third-person — chase camera trailing behind the plane
+          const offset = new THREE.Vector3(0, 0, cam.dist);
+          offset.applyAxisAngle(new THREE.Vector3(1, 0, 0), -cam.pitch);
+          offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), ply.yaw);
+
+          const idealPos = ply.pos.clone().add(offset);
+          const a = 1 - Math.pow(0.0005, dt);
+          camera.position.lerp(idealPos, a);
+
+          const lookAhead = new THREE.Vector3(0, 0, -8).applyAxisAngle(
+            new THREE.Vector3(0, 1, 0), ply.yaw
+          );
+          cameraTarget.lerp(ply.pos.clone().add(lookAhead), a);
+          camera.lookAt(cameraTarget);
+        }
+
+        // FOV opens slightly at top speed (both modes)
+        const speedFrac = (ply.speed - MIN_SPEED) / (MAX_SPEED - MIN_SPEED);
+        const targetFOV = 62 + speedFrac * 14;
+        camera.fov += (targetFOV - camera.fov) * Math.min(1, dt * 5);
+        camera.updateProjectionMatrix();
+      }
+
+      // HUD
+      const altitudeValue = document.getElementById('altitude-value');
+      const speedValue    = document.getElementById('speed-value');
+      const headingTapeEl = document.getElementById('heading-tape');
+      const headingDegEl  = document.getElementById('heading-degree');
+      const nextHoopMarker = document.getElementById('next-hoop-marker');
+      const turnLeftArrow  = document.getElementById('turn-left-arrow');
+      const turnRightArrow = document.getElementById('turn-right-arrow');
+
+      // Heading bar configuration
+      const PIXELS_PER_DEG = 4;
+      const BAR_WIDTH      = 440;
+      const BAR_CENTER     = BAR_WIDTH / 2;
+
+      // Build tick + label DOM for the tape. We render -180° to +540° so we never
+      // have to handle wrap-around at runtime — there's always plenty of tape on
+      // either side of the current heading.
+      (function buildHeadingTape() {
+        const frag = document.createDocumentFragment();
+        for (let deg = -180; deg <= 540; deg += 10) {
+          const displayed = ((deg % 360) + 360) % 360;
+          const x = (deg + 180) * PIXELS_PER_DEG;
+
+          const tick = document.createElement('div');
+          tick.className = 'tick';
+          if (displayed % 90 === 0)      tick.classList.add('cardinal');
+          else if (displayed % 45 === 0) tick.classList.add('intercardinal');
+          else if (displayed % 30 === 0) tick.classList.add('mid');
+          else                           tick.classList.add('minor');
+          tick.style.left = x + 'px';
+          frag.appendChild(tick);
+
+          let label = '';
+          let labelClass = '';
+          if      (displayed === 0)   { label = 'N';  labelClass = 'cardinal-label'; }
+          else if (displayed === 90)  { label = 'E';  labelClass = 'cardinal-label'; }
+          else if (displayed === 180) { label = 'S';  labelClass = 'cardinal-label'; }
+          else if (displayed === 270) { label = 'W';  labelClass = 'cardinal-label'; }
+          else if (displayed === 45)  { label = 'NE'; labelClass = 'intercardinal-label'; }
+          else if (displayed === 135) { label = 'SE'; labelClass = 'intercardinal-label'; }
+          else if (displayed === 225) { label = 'SW'; labelClass = 'intercardinal-label'; }
+          else if (displayed === 315) { label = 'NW'; labelClass = 'intercardinal-label'; }
+          else if (displayed % 30 === 0) { label = String(displayed).padStart(3, '0'); }
+
+          if (label) {
+            const el = document.createElement('div');
+            el.className = 'tick-label' + (labelClass ? ' ' + labelClass : '');
+            el.textContent = label;
+            el.style.left = x + 'px';
+            frag.appendChild(el);
+          }
+        }
+        headingTapeEl.appendChild(frag);
+      })();
+
+      function updateHUD() {
+        altitudeValue.textContent = Math.max(0, ply.pos.y).toFixed(0) + ' m';
+        speedValue.textContent = ply.speed.toFixed(0);
+
+        // yaw → compass heading: yaw=0 faces -Z ("north"); positive yaw rotates left (toward west)
+        const heading = ((-ply.yaw * 180 / Math.PI) % 360 + 360) % 360;
+        const tapeX = BAR_CENTER - (heading + 180) * PIXELS_PER_DEG;
+        headingTapeEl.style.transform = `translateX(${tapeX}px)`;
+        headingDegEl.textContent = Math.round(heading).toString().padStart(3, '0') + '°';
+
+        // Next-hoop indicator — bar marker if within view range, else big screen-edge arrow
+        if (race.state === 'racing') {
+          const tp = courses[race.activeCourseId].hoops[race.currentHoop].position;
+          const dx = tp.x - plane.position.x;
+          const dz = tp.z - plane.position.z;
+          const bearing = ((Math.atan2(dx, -dz) * 180 / Math.PI) % 360 + 360) % 360;
+          let rel = bearing - heading;
+          if (rel > 180)  rel -= 360;
+          if (rel < -180) rel += 360;
+
+          const VIEW_RANGE = 55; // ±° from heading that the bar visibly covers
+          if (Math.abs(rel) <= VIEW_RANGE) {
+            // Hoop visible on the heading bar
+            const markerX = BAR_CENTER + rel * PIXELS_PER_DEG;
+            nextHoopMarker.style.left = markerX + 'px';
+            nextHoopMarker.classList.remove('hidden');
+            turnLeftArrow.classList.add('hidden');
+            turnRightArrow.classList.add('hidden');
+          } else {
+            // Off the bar — hide the small marker and pop the big edge arrow
+            nextHoopMarker.classList.add('hidden');
+            if (rel > 0) {
+              turnLeftArrow.classList.add('hidden');
+              turnRightArrow.classList.remove('hidden');
+            } else {
+              turnRightArrow.classList.add('hidden');
+              turnLeftArrow.classList.remove('hidden');
+            }
+          }
+        } else {
+          turnLeftArrow.classList.add('hidden');
+          turnRightArrow.classList.add('hidden');
+        }
+      }
+
+      // =============================================================
+      // LOOP
+      // =============================================================
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, clock.getDelta());
+
+        updatePlane(dt);
+        updateCamera(dt);
+        updateHUD();
+        updateRace(performance.now());
+        updateGuideArrows(dt);
+        updateNearbyInfo();
+
+        camera.updateMatrixWorld();
+        tiles.update();
+
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      // =============================================================
+      // TELEPORT — Google Places autocomplete, bounded to 5 km from UW
+      // =============================================================
+      const teleportInput = document.getElementById('teleport-input');
+      const teleportStatus = document.getElementById('teleport-status');
+      const suggestionsBox = document.getElementById('teleport-suggestions');
+
+      let suggestions = [];
+      let activeIndex = -1;
+      let debounceTimer = null;
+
+      teleportInput.addEventListener('focus', () => {
+        for (const k of Object.keys(keys)) keys[k] = false;
+      });
+
+      teleportInput.addEventListener('input', (e) => {
+        const q = e.target.value.trim();
+        clearTimeout(debounceTimer);
+        if (!q) {
+          suggestions = [];
+          activeIndex = -1;
+          suggestionsBox.classList.add('hidden');
+          return;
+        }
+        debounceTimer = setTimeout(() => fetchSuggestions(q), 220);
+      });
+
+      teleportInput.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (suggestions.length) {
+            activeIndex = (activeIndex + 1) % suggestions.length;
+            renderSuggestions();
+          }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (suggestions.length) {
+            activeIndex = (activeIndex - 1 + suggestions.length) % suggestions.length;
+            renderSuggestions();
+          }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          const pick = activeIndex >= 0 ? activeIndex : 0;
+          if (suggestions[pick]) {
+            selectSuggestion(pick);
+          } else if (teleportInput.value.trim()) {
+            // No suggestions came back — fall back to Nominatim
+            fallbackTeleport(teleportInput.value.trim());
+          }
+        } else if (e.key === 'Escape') {
+          if (!suggestionsBox.classList.contains('hidden')) {
+            suggestionsBox.classList.add('hidden');
+          } else {
+            teleportInput.blur();
+          }
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!suggestionsBox.contains(e.target) && e.target !== teleportInput) {
+          suggestionsBox.classList.add('hidden');
+        }
+      });
+
+      async function fetchSuggestions(query) {
+        try {
+          const res = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Goog-Api-Key': apiKey,
+            },
+            body: JSON.stringify({
+              input: query,
+              locationRestriction: {
+                circle: {
+                  center: { latitude: CAMPUS_LAT, longitude: CAMPUS_LON },
+                  radius: 5000.0,
+                },
+              },
+            }),
+          });
+          if (!res.ok) {
+            const errBody = await res.text();
+            console.warn('Places autocomplete failed:', res.status, errBody);
+            suggestions = [];
+            activeIndex = -1;
+            suggestionsBox.classList.add('hidden');
+            return;
+          }
+          const data = await res.json();
+          suggestions = (data.suggestions || []).filter(s => s.placePrediction);
+          activeIndex = suggestions.length > 0 ? 0 : -1;
+          renderSuggestions();
+        } catch (err) {
+          console.error('autocomplete error:', err);
+        }
+      }
+
+      function renderSuggestions() {
+        if (!suggestions.length) {
+          suggestionsBox.classList.add('hidden');
+          return;
+        }
+        suggestionsBox.innerHTML = '';
+        suggestions.forEach((s, i) => {
+          const pred = s.placePrediction;
+          const main = pred.structuredFormat?.mainText?.text || pred.text?.text || '';
+          const sub  = pred.structuredFormat?.secondaryText?.text || '';
+          const div = document.createElement('div');
+          div.className = 'suggestion' + (i === activeIndex ? ' active' : '');
+          div.innerHTML = `${escapeHtml(main)}${sub ? `<span class="sub">${escapeHtml(sub)}</span>` : ''}`;
+          div.addEventListener('mousedown', (ev) => {
+            ev.preventDefault();              // keep input focused
+            selectSuggestion(i);
+          });
+          suggestionsBox.appendChild(div);
+        });
+        suggestionsBox.classList.remove('hidden');
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({
+          '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+        }[c]));
+      }
+
+      const placePreview     = document.getElementById('place-preview');
+      const placeName        = document.getElementById('place-name');
+      const placeAddress     = document.getElementById('place-address');
+      const placeDescription = document.getElementById('place-description');
+      const placeTeleportBtn = document.getElementById('place-teleport');
+      const placeCloseBtn    = document.getElementById('place-close');
+
+      let pendingTeleport = null;  // { lat, lon, name }
+
+      placeCloseBtn.addEventListener('click', () => {
+        placePreview.classList.add('hidden');
+        pendingTeleport = null;
+      });
+      placeTeleportBtn.addEventListener('click', () => {
+        if (!pendingTeleport) return;
+        const { lat, lon, name } = pendingTeleport;
+        placePreview.classList.add('hidden');
+        pendingTeleport = null;
+        teleportTo(lat, lon, name);
+      });
+
+      async function selectSuggestion(i) {
+        const pred = suggestions[i]?.placePrediction;
+        if (!pred) return;
+        suggestionsBox.classList.add('hidden');
+        await showPlacePreview(pred.placeId);
+      }
+
+      async function showPlacePreview(placeId) {
+        // Open the panel in a loading state immediately for snappy feel
+        placePreview.classList.remove('hidden');
+        placeName.textContent = 'Loading…';
+        placeAddress.textContent = '';
+        placeDescription.classList.add('loading');
+        placeDescription.textContent = 'Fetching details…';
+        pendingTeleport = null;
+
+        try {
+          const res = await fetch(
+            `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?fields=location,displayName,formattedAddress,editorialSummary,types`,
+            { headers: { 'X-Goog-Api-Key': apiKey } }
+          );
+          if (!res.ok) throw new Error(`place details ${res.status}`);
+          const data = await res.json();
+
+          const lat = data.location?.latitude;
+          const lon = data.location?.longitude;
+          if (typeof lat !== 'number' || typeof lon !== 'number') {
+            throw new Error('no coordinates');
+          }
+          const name = data.displayName?.text || 'Unknown';
+          const address = data.formattedAddress || '';
+
+          placeName.textContent = name;
+          placeAddress.textContent = address;
+          pendingTeleport = { lat, lon, name };
+
+          // 1. Try Google's editorial summary
+          let desc = data.editorialSummary?.text;
+          let source = 'Google';
+
+          // 2. Fall back to Wikipedia
+          if (!desc) {
+            const wiki = await fetchWikipediaSummary(name);
+            if (wiki?.extract) {
+              desc = wiki.extract;
+              source = `Wikipedia · ${wiki.title}`;
+            }
+          }
+
+          placeDescription.classList.remove('loading');
+          if (desc) {
+            placeDescription.innerHTML = `${escapeHtml(desc)}<span class="source">via ${escapeHtml(source)}</span>`;
+          } else {
+            placeDescription.textContent = 'No description available for this location.';
+          }
+        } catch (err) {
+          console.error('place details error:', err);
+          placeDescription.classList.remove('loading');
+          placeDescription.textContent = 'Error loading details.';
+          placeName.textContent = 'Unavailable';
+        }
+      }
+
+      async function fetchWikipediaSummary(query) {
+        try {
+          // Step 1: search for a matching title
+          const searchUrl = `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}&limit=1&format=json&origin=*`;
+          const searchRes = await fetch(searchUrl);
+          if (!searchRes.ok) return null;
+          const searchData = await searchRes.json();
+          const title = searchData?.[1]?.[0];
+          if (!title) return null;
+
+          // Step 2: fetch summary
+          const summaryUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}`;
+          const summaryRes = await fetch(summaryUrl);
+          if (!summaryRes.ok) return null;
+          const summaryData = await summaryRes.json();
+          // Skip disambiguation pages — they're not useful descriptions
+          if (summaryData.type === 'disambiguation') return null;
+          return { title, extract: summaryData.extract };
+        } catch (err) {
+          console.warn('wikipedia error:', err);
+          return null;
+        }
+      }
+
+      // Fallback when Places API isn't enabled — uses free OSM geocoder
+      async function fallbackTeleport(query) {
+        teleportStatus.classList.remove('error');
+        teleportStatus.textContent = 'searching…';
+        try {
+          const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=1`;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (!data?.length) {
+            teleportStatus.textContent = 'not found';
+            teleportStatus.classList.add('error');
+            setTimeout(() => { teleportStatus.textContent = ''; }, 3000);
+            return;
+          }
+          teleportTo(parseFloat(data[0].lat), parseFloat(data[0].lon), data[0].display_name);
+        } catch (err) {
+          console.error(err);
+          teleportStatus.textContent = 'error';
+          teleportStatus.classList.add('error');
+        }
+      }
+
+      function teleportTo(lat, lon, name) {
+        // Convert lat/lon to scene coordinates.
+        // Height is in metres above the WGS84 ellipsoid; UW campus ground is at ~334 m,
+        // so 500 m drops you ~165 m above the destination — close enough to see it,
+        // far enough above buildings to clear the rooftops.
+        const scenePos = new THREE.Vector3();
+        tiles.ellipsoid.getCartographicToPosition(
+          lat * THREE.MathUtils.DEG2RAD,
+          lon * THREE.MathUtils.DEG2RAD,
+          500,
+          scenePos
+        );
+        scenePos.applyMatrix4(tiles.group.matrixWorld);
+
+        // Clamp to 5 km boundary in case the place sat right at the edge
+        const horizDist = Math.hypot(scenePos.x, scenePos.z);
+        if (horizDist > 5000) {
+          const s = 5000 / horizDist;
+          scenePos.x *= s;
+          scenePos.z *= s;
+        }
+
+        plane.position.copy(scenePos);
+        const toCampus = new THREE.Vector3(0, 0, 0).sub(plane.position).setY(0);
+        if (toCampus.lengthSq() > 0.01) {
+          ply.yaw = Math.atan2(-toCampus.x, -toCampus.z);
+        }
+        ply.speed = MIN_SPEED;
+
+        const short = (name || '').split(',').slice(0, 2).join(', ');
+        teleportStatus.textContent = `→ ${short}`;
+        teleportInput.value = '';
+        teleportInput.blur();
+        setTimeout(() => { teleportStatus.textContent = ''; }, 4500);
+      }
+
+      // Resize
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        tiles.setResolutionFromRenderer(camera, renderer);
+      });
+    }
+  </script>
+</body>
+</html>

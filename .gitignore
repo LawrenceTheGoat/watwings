@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+
+# Uncomment the next line if you'd rather inject the API key at deploy time
+# (e.g. via a build script or a CI step) instead of committing it. For a
+# straight GitHub Pages deploy, leaving config.js committed with a properly
+# restricted key is the standard pattern and is fine.
+# config.js
