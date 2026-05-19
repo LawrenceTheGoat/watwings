@@ -14,7 +14,7 @@ WATWINGS is a browser-based flight game built on the actual photorealistic 3D me
 - **Two race courses with leaderboards:**
   - **City Tour** — 8 landmarks across the region: Dana Porter Library → Eby Farmstead → Perimeter Institute → Uptown Waterloo → Wilfrid Laurier → Conestoga Mall → Albert McCormick CC → The Boardwalk.
   - **Campus Low Sweep** — 8 tight hoops at rooftop altitude, threading between Engineering 7, Federation Hall, Conrad Grebel, MC, SLC, Dana Porter, Davis Centre, and QNC.
-- **Per-course top-5 leaderboards** with name entry, persisted in `localStorage`.
+- **Per-course top-5 leaderboards** with name entry, persisted globally in Firebase Firestore (live-updates across devices). Falls back to `localStorage` if no Firebase config is provided.
 - **18 interactive landmarks** with vertical beacons and proximity-triggered info cards (8 race + 10 points-of-interest).
 - **Address search + teleport** anywhere within the 5 km bound (Google Places Autocomplete).
 - **Synthesized audio** — engine drone scales with throttle, wind whoosh scales with speed, hoop chimes, race-completion fanfare. No audio files.
@@ -66,12 +66,14 @@ The race starts automatically when you fly through the first hoop of a course. P
    window.WATWINGS_API_KEY = 'AIzaSy...';
    ```
 
-3. **Serve the directory** (a plain `file://` open won't work because of ES module CORS):
+3. **(Optional) Enable the global leaderboard.** Without this, the leaderboard works but only saves locally per browser. Follow the inline instructions at the bottom of `config.js`: create a Firebase project, enable Firestore, paste the security rules, and fill in `window.WATWINGS_FIREBASE_CONFIG`. Free tier easily covers normal traffic.
+
+4. **Serve the directory** (a plain `file://` open won't work because of ES module CORS):
    ```bash
    python3 -m http.server 8000
    ```
 
-4. Open <http://localhost:8000>.
+5. Open <http://localhost:8000>.
 
 If `config.js` is empty, WATWINGS falls back to a "paste your key" modal for single-session use.
 

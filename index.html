@@ -968,7 +968,9 @@
       "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
       "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
       "3d-tiles-renderer": "https://esm.sh/3d-tiles-renderer@0.4.24?deps=three@0.170.0&external=three",
-      "3d-tiles-renderer/plugins": "https://esm.sh/3d-tiles-renderer@0.4.24/plugins?deps=three@0.170.0&external=three"
+      "3d-tiles-renderer/plugins": "https://esm.sh/3d-tiles-renderer@0.4.24/plugins?deps=three@0.170.0&external=three",
+      "firebase/app": "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js",
+      "firebase/firestore": "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"
     }
   }
   </script>
@@ -977,6 +979,11 @@
     import * as THREE from 'three';
     import { TilesRenderer } from '3d-tiles-renderer';
     import { GoogleCloudAuthPlugin, ReorientationPlugin } from '3d-tiles-renderer/plugins';
+    import { initializeApp } from 'firebase/app';
+    import {
+      getFirestore, collection, addDoc, query, orderBy, limit,
+      onSnapshot, serverTimestamp
+    } from 'firebase/firestore';
 
     // =============================================================
     // CONFIG
@@ -1869,50 +1876,126 @@
         return `${m}:${s}`;
       }
 
-      // ---- Leaderboard (per-course, persisted in localStorage) ----
+      // ---- Leaderboard (per-course, global via Firestore w/ localStorage fallback) ----
       const LB_KEYS = { tour: 'watwings_lb_tour', sweep: 'watwings_lb_sweep' };
       const LB_SIZE = 5;
       const LB_PLACEHOLDER_TIME = 600;  // 10:00.0
+      const LB_COURSES = ['tour', 'sweep'];
 
-      function loadLeaderboard(courseId) {
+      // Synchronous in-memory cache so render code stays simple.
+      // Hydrated from localStorage immediately, then live-replaced by Firestore snapshots.
+      const lbCache = { tour: null, sweep: null };
+
+      function placeholderBoard() {
+        const init = [];
+        for (let i = 0; i < LB_SIZE; i++) init.push({ name: '—', time: LB_PLACEHOLDER_TIME });
+        return init;
+      }
+
+      function readLocalBoard(courseId) {
         try {
           const raw = localStorage.getItem(LB_KEYS[courseId]);
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              return parsed.slice(0, LB_SIZE);
-            }
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed.slice(0, LB_SIZE);
           }
-        } catch (e) { /* fall through to placeholder init */ }
-        // First run / corrupted — seed with five 10-minute placeholders
-        const init = [];
-        for (let i = 0; i < LB_SIZE; i++) {
-          init.push({ name: '—', time: LB_PLACEHOLDER_TIME });
-        }
-        saveLeaderboard(courseId, init);
-        return init;
-      }
-      function saveLeaderboard(courseId, entries) {
-        try {
-          localStorage.setItem(LB_KEYS[courseId], JSON.stringify(entries.slice(0, LB_SIZE)));
         } catch (e) {}
+        return placeholderBoard();
       }
+      function writeLocalBoard(courseId, entries) {
+        try { localStorage.setItem(LB_KEYS[courseId], JSON.stringify(entries.slice(0, LB_SIZE))); } catch (e) {}
+      }
+
+      function getBoard(courseId) {
+        if (!lbCache[courseId]) lbCache[courseId] = readLocalBoard(courseId);
+        return lbCache[courseId];
+      }
+      function setBoard(courseId, entries) {
+        // Pad with placeholders to keep the UI at LB_SIZE rows.
+        const padded = entries.slice(0, LB_SIZE);
+        while (padded.length < LB_SIZE) padded.push({ name: '—', time: LB_PLACEHOLDER_TIME });
+        lbCache[courseId] = padded;
+        writeLocalBoard(courseId, padded);
+      }
+
+      // ---- Firestore wiring (optional — falls back to local-only if not configured) ----
+      let firestoreDb = null;
+      const fbCfg = window.WATWINGS_FIREBASE_CONFIG;
+      if (fbCfg && fbCfg.apiKey && fbCfg.projectId) {
+        try {
+          const fbApp = initializeApp(fbCfg);
+          firestoreDb = getFirestore(fbApp);
+        } catch (e) {
+          console.warn('[watwings] Firebase init failed — leaderboard will be local-only.', e);
+          firestoreDb = null;
+        }
+      } else {
+        console.info('[watwings] No Firebase config found in config.js — leaderboard will be local-only.');
+      }
+
+      function entriesCollection(courseId) {
+        return collection(firestoreDb, 'leaderboards', courseId, 'entries');
+      }
+
+      // Subscribe to live updates so any device's new score appears here too.
+      function subscribeLeaderboard(courseId) {
+        if (!firestoreDb) return;
+        const q = query(entriesCollection(courseId), orderBy('time'), limit(LB_SIZE));
+        onSnapshot(q, (snap) => {
+          const rows = snap.docs.map(d => {
+            const data = d.data();
+            return { name: data.name || 'ANON', time: Number(data.time) };
+          });
+          setBoard(courseId, rows);
+          // Re-render if the finish panel is currently showing this course's board.
+          if (visibleBoardCourse === courseId && raceLeaderboardEl) {
+            renderLeaderboardFromCache(courseId, lastHighlightTime);
+          }
+        }, (err) => {
+          console.warn('[watwings] Firestore snapshot error:', err);
+        });
+      }
+
       function leaderboardQualifies(courseId, time) {
-        const lb = loadLeaderboard(courseId);
-        return lb.length < LB_SIZE || time < lb[lb.length - 1].time;
+        const lb = getBoard(courseId);
+        // Placeholders count as "beatable" — any real time should knock them out.
+        const slowest = lb[lb.length - 1];
+        const slowestIsPlaceholder = slowest && slowest.name === '—';
+        return lb.length < LB_SIZE || slowestIsPlaceholder || time < slowest.time;
       }
-      function leaderboardAdd(courseId, name, time) {
-        const lb = loadLeaderboard(courseId);
-        const cleanName = (name || 'ANON').replace(/[^\w\s\-.!?]/g, '').slice(0, 16).toUpperCase() || 'ANON';
+
+      function sanitizeName(name) {
+        return (name || 'ANON').replace(/[^\w\s\-.!?]/g, '').slice(0, 16).toUpperCase() || 'ANON';
+      }
+
+      async function leaderboardAdd(courseId, name, time) {
+        const cleanName = sanitizeName(name);
+        // Optimistic local update so the UI reflects the new entry instantly.
+        const lb = getBoard(courseId).filter(e => e.name !== '—');
         lb.push({ name: cleanName, time });
         lb.sort((a, b) => a.time - b.time);
-        const trimmed = lb.slice(0, LB_SIZE);
-        saveLeaderboard(courseId, trimmed);
-        return trimmed;
+        setBoard(courseId, lb);
+
+        if (firestoreDb) {
+          try {
+            await addDoc(entriesCollection(courseId), {
+              name: cleanName,
+              time: Number(time),
+              createdAt: serverTimestamp()
+            });
+            // The onSnapshot listener will reconcile the authoritative top-5.
+          } catch (e) {
+            console.warn('[watwings] Failed to write score to Firestore — kept locally only.', e);
+          }
+        }
+        return getBoard(courseId);
       }
-      // Seed both leaderboards on startup so the UI always has 5 rows to show
-      loadLeaderboard('tour');
-      loadLeaderboard('sweep');
+
+      // Hydrate from localStorage so first paint has something, then start Firestore listeners.
+      for (const id of LB_COURSES) {
+        getBoard(id);
+        subscribeLeaderboard(id);
+      }
 
       // Leaderboard / name-input DOM refs
       const raceCourseNameEl = document.getElementById('race-course-name');
@@ -1927,8 +2010,13 @@
         }[c]));
       }
 
-      function renderLeaderboard(courseId, highlightTime) {
-        const lb = loadLeaderboard(courseId);
+      // Tracks which board the finish panel is currently displaying, so live
+      // Firestore updates can refresh it in place.
+      let visibleBoardCourse = null;
+      let lastHighlightTime = null;
+
+      function renderLeaderboardFromCache(courseId, highlightTime) {
+        const lb = getBoard(courseId);
         raceLeaderboardEl.innerHTML = '';
         let highlighted = false;
         for (let i = 0; i < lb.length; i++) {
@@ -1946,6 +2034,12 @@
             `<span class="time">${formatTime(lb[i].time)}</span>`;
           raceLeaderboardEl.appendChild(li);
         }
+      }
+
+      function renderLeaderboard(courseId, highlightTime) {
+        visibleBoardCourse = courseId;
+        lastHighlightTime = highlightTime;
+        renderLeaderboardFromCache(courseId, highlightTime);
       }
 
       // Tracks the just-finished race so the SAVE button knows what to record
@@ -2059,10 +2153,12 @@
       function commitLeaderboardEntry(name) {
         if (!pendingFinish) return;
         const { courseId, elapsed } = pendingFinish;
+        pendingFinish = null;
+        raceNameInputWrap.classList.add('hidden');
+        // leaderboardAdd is async (Firestore write) but updates the cache synchronously
+        // first, so renderLeaderboard reflects the new entry immediately.
         leaderboardAdd(courseId, name, elapsed);
         renderLeaderboard(courseId, elapsed);
-        raceNameInputWrap.classList.add('hidden');
-        pendingFinish = null;
       }
       raceNameSaveBtn.addEventListener('click', () => {
         commitLeaderboardEntry(raceNameInput.value.trim() || 'ANON');
@@ -2075,7 +2171,11 @@
         }
       });
 
-      function cancelRace() { setIdleState(); }
+      function cancelRace() {
+        visibleBoardCourse = null;
+        lastHighlightTime = null;
+        setIdleState();
+      }
 
       raceCancelBtn.addEventListener('click', cancelRace);
       function finishOut() {
@@ -2083,6 +2183,8 @@
         if (pendingFinish) {
           commitLeaderboardEntry(raceNameInput.value.trim() || 'ANON');
         }
+        visibleBoardCourse = null;
+        lastHighlightTime = null;
         setIdleState();
       }
       raceRestartBtn.addEventListener('click', finishOut);
